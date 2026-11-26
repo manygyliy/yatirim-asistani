@@ -58,13 +58,181 @@ def cmd_watch(args) -> int:
     return 0
 
 
-COMMANDS = {"watch": cmd_watch}
+def _quote(asset, cfg, now):
+    from . import prices
+
+    return prices.get_quote(asset, cfg, now)
+
+
+RUN_KINDS = ("sabah", "saatlik", "opus_extra", "aksam", "haftalik", "kacirildi", "limit")
+CORE = ("BTC", "ETH", "ALTIN", "USD")
+MOVE_PCT = Decimal("1.5")
+NEAR_STOP_PCT = Decimal("1")
+
+
+def cmd_quote(args) -> int:
+    from .models import NoData
+
+    cfg, _ = _open()
+    try:
+        q = _quote(args.asset, cfg, clock.now())
+    except NoData as e:
+        out({"varlik": args.asset, "veri_yok": e.reason})
+        return 1
+    out({"varlik": q.asset, "fiyat": q.price, "kaynak": q.source, "kaynak_zamani": q.source_ts, "gecikmeli": q.delayed})
+    return 0
+
+
+def cmd_snapshot(args) -> int:
+    from .indicators import snapshot
+
+    cfg, led = _open()
+    assets = args.varliklar.split(",") if args.varliklar else None
+    out(snapshot(led, cfg, clock.now(), quote_fn=_quote, assets=assets))
+    return 0
+
+
+def _order(args, side) -> int:
+    from .trading import place_order
+
+    with locked():
+        cfg, led = _open()
+        now = clock.now()
+        kw = {}
+        if side == "buy":
+            kw = {"stop_pct": Decimal(args.stop), "take_pct": Decimal(args.take) if args.take else None}
+        r = place_order(led, cfg, args.asset, side, Decimal(args.tutar) if side == "buy" else None, args.reason, now,
+                        quote_fn=_quote, **kw)
+    out({"durum": r.status, "mesaj": r.message, "kayit": r.event_id})
+    return 0 if r.status in ("filled", "pending") else 1
+
+
+def cmd_buy(args) -> int:
+    return _order(args, "buy")
+
+
+def cmd_sell(args) -> int:
+    return _order(args, "sell")
+
+
+def cmd_plan_load(args) -> int:
+    from .models import PlanError
+    from .plan import load_plan
+
+    raw = json.loads(Path(args.dosya).read_text(encoding="utf-8"))
+    with locked():
+        cfg, led = _open()
+        try:
+            p = load_plan(led, cfg, raw, clock.now())
+        except PlanError as e:
+            out({"durum": "reddedildi", "hatalar": e.errors})
+            return 1
+    out({"durum": "yuklendi", "kural_sayisi": len(p.rules)})
+    return 0
+
+
+def cmd_status(args) -> int:
+    from .indicators import opus_left
+    from .trading import equity
+
+    cfg, led = _open()
+    now = clock.now()
+    out({
+        "zaman": now, "nakit": led.cash(), "ozvarlik": equity(led, cfg, now, _quote),
+        "pozisyonlar": {a: {"miktar": p.qty, "maliyet": p.avg_cost} for a, p in led.positions().items()},
+        "bekleyen": [o.data for o in led.pending_orders()],
+        "opus_kalan": opus_left(led, cfg, now), "defter_saglam": led.verify_chain(),
+    })
+    return 0
+
+
+def cmd_log_run(args) -> int:
+    from .indicators import opus_left
+
+    if args.tur not in RUN_KINDS:
+        out({"hata": f"Bilinmeyen tur: {args.tur}. Geçerli: {', '.join(RUN_KINDS)}"})
+        return 1
+    with locked():
+        cfg, led = _open()
+        now = clock.now()
+        if args.tur == "opus_extra" and opus_left(led, cfg, now) <= 0:
+            out({"hata": "Bugünkü ek Opus hakkı doldu"})
+            return 1
+        led.append("run", {"tur": args.tur, "note": args.note}, now)
+        out({"durum": "kaydedildi", "tur": args.tur, "opus_kalan": opus_left(led, cfg, now)})
+    return 0
+
+
+def cmd_hourly_precheck(args) -> int:
+    from .indicators import opus_left
+    from .models import NoData
+    from .plan import active_plan
+
+    with locked():
+        cfg, led = _open()
+        now = clock.now()
+        today = now.date()
+        plan = active_plan(led, today)
+        watch = set(CORE) | set(led.positions()) | ({r.asset for r in plan.rules} if plan else set())
+        prev = [e for e in led.events("run", day=today) if e.data.get("tur") == "saatlik_on"]
+        prev_prices = prev[-1].data.get("fiyatlar", {}) if prev else {}
+        since = prev[-1].ts if prev else None
+        reasons, prices_now = [], {}
+        for a in sorted(watch):
+            try:
+                prices_now[a] = _quote(a, cfg, now).price
+            except NoData as e:
+                reasons.append(f"{a}: veri yok ({e.reason})")
+                continue
+            if a in prev_prices:
+                chg = (prices_now[a] / Decimal(prev_prices[a]) - 1) * 100
+                if abs(chg) >= MOVE_PCT:
+                    reasons.append(f"{a}: son kontrolden bu yana %{chg:.2f} hareket")
+        for a, p in led.positions().items():
+            if a in prices_now:
+                stop_price = p.avg_cost * (1 - p.stop_pct / 100)
+                if prices_now[a] <= stop_price * (1 + NEAR_STOP_PCT / 100):
+                    reasons.append(f"{a}: zarar-kes seviyesine %1'den yakın")
+        if since is not None:
+            fired = [e for e in led.events(day=today) if e.kind in ("order", "fill") and e.ts > since]
+            if fired:
+                reasons.append(f"Son kontrolden bu yana {len(fired)} işlem/emir kaydı var")
+        led.append("run", {"tur": "saatlik_on", "fiyatlar": prices_now, "nedenler": reasons}, now)
+        movement = [r for r in reasons if "veri yok" not in r]
+        out({"onemli": bool(movement), "nedenler": reasons, "opus_kalan": opus_left(led, cfg, now)})
+    return 0
+
+
+COMMANDS = {
+    "watch": cmd_watch, "quote": cmd_quote, "snapshot": cmd_snapshot, "buy": cmd_buy, "sell": cmd_sell,
+    "plan-load": cmd_plan_load, "status": cmd_status, "log-run": cmd_log_run, "hourly-precheck": cmd_hourly_precheck,
+}
 
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="asistan", description="Yatırım Asistanı komutları")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("watch", help="Bekçi turu (her 5 dakikada otomatik çalışır)")
+    s = sub.add_parser("quote", help="Bir varlığın güncel değeri ve kaynağı")
+    s.add_argument("asset")
+    s = sub.add_parser("snapshot", help="Ajanlar için tam veri özeti (JSON)")
+    s.add_argument("--varliklar", help="Virgülle ayrılmış liste (boşsa hepsi)")
+    s = sub.add_parser("buy", help="Sanal alım. Değer kaynaktan o anda çekilir.")
+    s.add_argument("asset")
+    s.add_argument("tutar", help="TL tutarı")
+    s.add_argument("--reason", required=True, help="Gerekçe (kaynaklarıyla)")
+    s.add_argument("--stop", default="3", help="Zarar-kes yüzdesi (en fazla 3)")
+    s.add_argument("--take", default=None, help="Kâr-al yüzdesi (isteğe bağlı)")
+    s = sub.add_parser("sell", help="Sanal satış (pozisyonun tamamı)")
+    s.add_argument("asset")
+    s.add_argument("--reason", required=True)
+    s = sub.add_parser("plan-load", help="Günlük plan JSON dosyasını doğrular ve yükler")
+    s.add_argument("dosya")
+    sub.add_parser("status", help="Nakit, pozisyonlar, Opus hakkı, defter durumu")
+    s = sub.add_parser("log-run", help="Tur kaydı")
+    s.add_argument("tur")
+    s.add_argument("--note", default=None)
+    sub.add_parser("hourly-precheck", help="Saatlik kontrol: önemli bir şey oldu mu?")
     return p
 
 

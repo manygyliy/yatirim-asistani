@@ -84,6 +84,21 @@ def _candle(asset_id: str, cfg: Config, at: datetime, which: str) -> Candle | No
         return None
 
 
+def candles(asset_id: str, cfg: Config, interval: str, limit: int) -> list[Candle]:
+    """Gösterge hesabı için geçmiş mumlar. Altın için ons (USD) mumları kullanılır: şekil aynıdır."""
+    a = cfg.assets.get(asset_id)
+    if a is None:
+        return []
+    try:
+        if a.kind == "gold":
+            return yahoo.get_candles("GC=F", "60m" if interval == "1h" else interval, limit)
+        if a.source == "binance":
+            return binance.get_candles(a.symbol, interval, limit)
+        return yahoo.get_candles(a.symbol, "60m" if interval == "1h" else interval, limit)
+    except SourceError:
+        return []
+
+
 def candle_after(asset_id: str, cfg: Config, at: datetime) -> Candle | None:
     return _candle(asset_id, cfg, at, "get_candle_after")
 
