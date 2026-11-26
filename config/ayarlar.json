@@ -1,0 +1,343 @@
+{
+  "_not": "Varsayım=true olan maliyetler gerçek aracı kurum/banka oranlarıyla güncellenebilir. BIST 30 listesi her çeyrek (1 Ocak 2027) güncellenmeli. 2027 dini bayramları açıklanınca tatillere eklenmeli. Kaynaklar: docs/dogrulama.md",
+  "baslangic_nakit": "10000",
+  "site_url": null,
+  "risk": {
+    "varlik_basina_azami_yuzde": "40",
+    "azami_zarar_kes_yuzde": "3",
+    "gunluk_zarar_durdurma_yuzde": "5",
+    "gunluk_ek_opus": 2
+  },
+  "bayatlik_sn": {
+    "crypto": 120,
+    "other": 1200
+  },
+  "saatler": {
+    "acilis": "10:00",
+    "bist_son_emir": "17:30",
+    "bist_kapanis": "17:50",
+    "kapanis": "18:00",
+    "bekci_baslangic": "09:55",
+    "yarim_gun_bist_son_emir": "12:30",
+    "yarim_gun_bist_kapanis": "12:50"
+  },
+  "tatiller": [
+    "2027-01-01",
+    "2027-04-23",
+    "2027-05-19",
+    "2027-07-15",
+    "2027-10-29"
+  ],
+  "yarim_gunler": [
+    "2027-10-28"
+  ],
+  "varliklar": {
+    "BTC": {
+      "ad": "Bitcoin",
+      "tur": "crypto",
+      "kaynak": "binance",
+      "sembol": "BTCTRY",
+      "komisyon": "0.001",
+      "fark": "0",
+      "varsayim": false
+    },
+    "ETH": {
+      "ad": "Ethereum",
+      "tur": "crypto",
+      "kaynak": "binance",
+      "sembol": "ETHTRY",
+      "komisyon": "0.001",
+      "fark": "0",
+      "varsayim": false
+    },
+    "USD": {
+      "ad": "Dolar/TL",
+      "tur": "fx",
+      "kaynak": "yahoo",
+      "sembol": "USDTRY=X",
+      "yedek": "binance:USDTTRY",
+      "komisyon": "0",
+      "fark": "0.005",
+      "varsayim": true
+    },
+    "ALTIN": {
+      "ad": "Gram altın",
+      "tur": "gold",
+      "kaynak": "yahoo_gold",
+      "sembol": "GC=F+USDTRY=X",
+      "komisyon": "0",
+      "fark": "0.01",
+      "varsayim": true
+    },
+    "AEFES": {
+      "ad": "AEFES",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "AEFES.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "AKBNK": {
+      "ad": "AKBNK",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "AKBNK.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "ASELS": {
+      "ad": "ASELS",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "ASELS.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "ASTOR": {
+      "ad": "ASTOR",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "ASTOR.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "BIMAS": {
+      "ad": "BIMAS",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "BIMAS.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "EKGYO": {
+      "ad": "EKGYO",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "EKGYO.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "ENKAI": {
+      "ad": "ENKAI",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "ENKAI.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "EREGL": {
+      "ad": "EREGL",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "EREGL.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "FROTO": {
+      "ad": "FROTO",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "FROTO.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "GARAN": {
+      "ad": "GARAN",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "GARAN.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "GUBRF": {
+      "ad": "GUBRF",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "GUBRF.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "ISCTR": {
+      "ad": "ISCTR",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "ISCTR.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "KCHOL": {
+      "ad": "KCHOL",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "KCHOL.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "KRDMD": {
+      "ad": "KRDMD",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "KRDMD.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "MGROS": {
+      "ad": "MGROS",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "MGROS.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "PETKM": {
+      "ad": "PETKM",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "PETKM.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "PGSUS": {
+      "ad": "PGSUS",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "PGSUS.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "SAHOL": {
+      "ad": "SAHOL",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "SAHOL.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "SASA": {
+      "ad": "SASA",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "SASA.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "SISE": {
+      "ad": "SISE",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "SISE.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "TAVHL": {
+      "ad": "TAVHL",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "TAVHL.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "TCELL": {
+      "ad": "TCELL",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "TCELL.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "THYAO": {
+      "ad": "THYAO",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "THYAO.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "TOASO": {
+      "ad": "TOASO",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "TOASO.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "TRALT": {
+      "ad": "TRALT",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "TRALT.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "TTKOM": {
+      "ad": "TTKOM",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "TTKOM.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "TUPRS": {
+      "ad": "TUPRS",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "TUPRS.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "VAKBN": {
+      "ad": "VAKBN",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "VAKBN.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "YKBNK": {
+      "ad": "YKBNK",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "YKBNK.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    },
+    "TRMET": {
+      "ad": "TRMET",
+      "tur": "bist",
+      "kaynak": "yahoo",
+      "sembol": "TRMET.IS",
+      "komisyon": "0.002",
+      "fark": "0",
+      "varsayim": true
+    }
+  }
+}
