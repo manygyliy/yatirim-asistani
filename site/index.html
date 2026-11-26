@@ -1,0 +1,420 @@
+<title>Yatırım Asistanı</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Yerleşim: üstte özvarlık şeridi, altında sekmeler; her sekme tek sütun, tablolar kendi içinde kayar. */
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --ink: #121821; --muted: #5a6575; --line: #dce1e7;
+  --accent: #1d56c9; --accent-soft: #e6eefc;
+  --up: #0e8158; --up-soft: #e3f4ec; --down: #bf3329; --down-soft: #fbe9e7; --warn: #a76a10; --warn-soft: #fbf1df;
+  --f-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "IBM Plex Sans", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-data: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1217; --surface: #161b22; --ink: #e7ebf0; --muted: #96a1ae; --line: #29313b;
+  --accent: #7ea3ff; --accent-soft: #1c2740;
+  --up: #43c793; --up-soft: #12291f; --down: #ff7a6e; --down-soft: #33181a; --warn: #e6ae52; --warn-soft: #2f2414;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0e1217; --surface: #161b22; --ink: #e7ebf0; --muted: #96a1ae; --line: #29313b;
+  --accent: #7ea3ff; --accent-soft: #1c2740;
+  --up: #43c793; --up-soft: #12291f; --down: #ff7a6e; --down-soft: #33181a; --warn: #e6ae52; --warn-soft: #2f2414;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f-body); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 48px; display: grid; gap: 20px; }
+h1, h2, h3 { font-family: var(--f-display); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h1 { font-size: 1.05rem; font-weight: 600; }
+h2 { font-size: 1.2rem; font-weight: 600; }
+h3 { font-size: 1rem; font-weight: 600; }
+.num, td.n, .mono { font-family: var(--f-data); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.label { font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+a { color: var(--accent); }
+
+header.top { display: grid; gap: 14px; }
+.brand { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.stamp { font-family: var(--f-data); font-size: .8rem; color: var(--muted); }
+.equity { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+.equity .big { font-family: var(--f-display); font-weight: 700; font-size: clamp(2rem, 7vw, 3rem); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.from { color: var(--muted); font-family: var(--f-data); font-size: .9rem; }
+
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: .78rem; font-weight: 600; white-space: nowrap; font-family: var(--f-body); }
+.chip.up { background: var(--up-soft); color: var(--up); }
+.chip.down { background: var(--down-soft); color: var(--down); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chip.info { background: var(--accent-soft); color: var(--accent); }
+.chip.flat { background: var(--line); color: var(--muted); }
+
+nav.tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+nav.tabs a { padding: 10px 12px; text-decoration: none; color: var(--muted); font-weight: 500; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+nav.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
+nav.tabs a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.stat { background: var(--surface); padding: 14px 16px; display: grid; gap: 4px; min-width: 0; }
+.stat .v { font-family: var(--f-data); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+
+section.block { display: grid; gap: 10px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.panel.pad { padding: 16px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; white-space: nowrap; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+.src { font-family: var(--f-data); font-size: .76rem; color: var(--muted); white-space: nowrap; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; }
+details.why summary { cursor: pointer; color: var(--accent); font-size: .82rem; }
+details.why p { margin: 6px 0 0; max-width: 65ch; }
+
+.rules { display: grid; gap: 0; }
+.rule { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.rule:last-child { border-bottom: 0; }
+.rule .id { font-family: var(--f-data); font-size: .8rem; color: var(--muted); padding-top: 2px; }
+.rule .what { font-weight: 500; }
+.rule .reason { grid-column: 2; color: var(--muted); font-size: .88rem; max-width: 70ch; }
+
+.warns { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.warns li { display: flex; gap: 10px; align-items: baseline; padding: 8px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--ink); font-size: .88rem; }
+.warns .t { font-family: var(--f-data); font-size: .76rem; color: var(--warn); white-space: nowrap; }
+
+.empty { padding: 28px 16px; text-align: center; color: var(--muted); }
+.empty strong { display: block; color: var(--ink); font-family: var(--f-display); font-size: 1.05rem; margin-bottom: 4px; }
+
+.reports { display: grid; gap: 0; }
+.report-item { display: grid; gap: 2px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: none; border-left: 0; border-right: 0; border-top: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; width: 100%; }
+.report-item:last-child { border-bottom: 0; }
+.report-item:hover { background: var(--accent-soft); }
+.report-item .d { font-family: var(--f-data); font-size: .78rem; color: var(--muted); }
+.md { max-width: 72ch; }
+.md h1, .md h2, .md h3 { margin: 1.2em 0 .4em; }
+.md h1:first-child, .md h2:first-child { margin-top: 0; }
+.md p, .md ul, .md ol { margin: 0 0 .8em; }
+.md table { margin: 0 0 1em; }
+.md code { font-family: var(--f-data); font-size: .85em; background: var(--accent-soft); padding: 1px 4px; border-radius: 4px; }
+button.link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; }
+
+.chart svg { display: block; width: 100%; height: auto; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .axis { fill: var(--muted); font: 11px var(--f-data); }
+.chart .base { stroke: var(--muted); stroke-dasharray: 4 4; stroke-width: 1; }
+.chart .line { fill: none; stroke: var(--accent); stroke-width: 2.25; }
+.chart .area { fill: var(--accent-soft); stroke: none; }
+.chart .dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.bench { display: grid; gap: 10px; }
+.bench-row { display: grid; grid-template-columns: minmax(110px, 180px) 1fr auto; gap: 12px; align-items: center; }
+.bar { height: 10px; border-radius: 5px; background: var(--line); position: relative; overflow: hidden; }
+.bar i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--muted); }
+.bar i.me { background: var(--accent); }
+@media (max-width: 520px) { .bench-row { grid-template-columns: 1fr auto; } .bench-row .bar { grid-column: 1 / -1; grid-row: 2; } }
+.notes { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; max-width: 72ch; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Yatırım Asistanı <span class="muted" style="font-weight:400">· sanal portföy</span></h1>
+      <span class="stamp" id="stamp">Veri bekleniyor…</span>
+    </div>
+    <div class="equity">
+      <span class="big" id="equity">—</span>
+      <span id="total-chip"></span>
+      <span class="from" id="from"></span>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Bölümler">
+    <a href="#bugun" data-tab="bugun">Bugün</a>
+    <a href="#defter" data-tab="defter">İşlem defteri</a>
+    <a href="#raporlar" data-tab="raporlar">Raporlar</a>
+    <a href="#performans" data-tab="performans">Performans</a>
+    <a href="#hafiza" data-tab="hafiza">Olay hafızası</a>
+    <a href="#notlar" data-tab="notlar">Varsayımlar</a>
+  </nav>
+
+  <main id="view"></main>
+</div>
+
+<script>
+const YEREL = /*YEREL_VERI*/null;
+const TZ = "Europe/Istanbul";
+const tl = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const num = (d) => new Intl.NumberFormat("tr-TR", { maximumFractionDigits: d });
+const TABS = ["bugun", "defter", "raporlar", "performans", "hafiza", "notlar"];
+const ASSET_NAMES = { BTC: "Bitcoin", ETH: "Ethereum", ALTIN: "Gram altın", USD: "Dolar/TL" };
+let state = null, db = null, reportCache = {}, openReport = null, loadState = "loading";
+
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v; else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) n.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return n;
+}
+const D = (x) => (x == null || x === "" ? null : Number(x));
+const money = (x) => (D(x) == null ? "—" : tl.format(D(x)));
+function time(iso) { if (!iso) return "—"; try { return new Date(iso).toLocaleTimeString("tr-TR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }); } catch { return "—"; } }
+function dayTime(iso) { if (!iso) return "—"; try { return new Date(iso).toLocaleString("tr-TR", { timeZone: TZ, day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); } catch { return "—"; } }
+function dayName(isoDate) { try { return new Date(isoDate + "T12:00:00+03:00").toLocaleDateString("tr-TR", { timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" }); } catch { return isoDate; } }
+function changeChip(pct, tlv) {
+  const p = D(pct); if (p == null) return el("span", { class: "chip flat", text: "henüz yok" });
+  const cls = p > 0 ? "up" : p < 0 ? "down" : "flat";
+  const sign = p > 0 ? "+" : "";
+  return el("span", { class: "chip " + cls, text: `${sign}${num(2).format(p)}%` + (tlv != null ? ` · ${sign}${money(tlv)}` : "") });
+}
+const assetName = (a) => ASSET_NAMES[a] || a;
+const side = (s) => (s === "buy" ? "Alış" : "Satış");
+
+// --- güvenli markdown (önce kaçış, sonra biçim) ---
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+function inline(s) {
+  return esc(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\[([^\]]+)\]\((https:\/\/[^)\s"']+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/(^|[\s(])(https:\/\/[^\s<)"']+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
+}
+function markdown(src) {
+  const lines = String(src || "").split(/\r?\n/); let html = "", list = null, para = [], i = 0;
+  const flushP = () => { if (para.length) { html += "<p>" + inline(para.join(" ")) + "</p>"; para = []; } };
+  const flushL = () => { if (list) { html += `<${list.t}>` + list.items.map((x) => "<li>" + inline(x) + "</li>").join("") + `</${list.t}>`; list = null; } };
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^\s*\|.*\|\s*$/.test(l) && i + 1 < lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
+      flushP(); flushL();
+      const cells = (r) => r.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+      const head = cells(l); i += 2; const rows = [];
+      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(cells(lines[i++]));
+      html += '<div class="scroll"><table><thead><tr>' + head.map((h) => "<th>" + inline(h) + "</th>").join("") + "</tr></thead><tbody>" +
+        rows.map((r) => "<tr>" + r.map((c) => "<td>" + inline(c) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
+      continue;
+    }
+    let m;
+    if ((m = l.match(/^(#{1,4})\s+(.*)$/))) { flushP(); flushL(); const lv = Math.min(m[1].length + 1, 4); html += `<h${lv}>${inline(m[2])}</h${lv}>`; }
+    else if ((m = l.match(/^\s*[-*]\s+(.*)$/))) { flushP(); if (!list || list.t !== "ul") { flushL(); list = { t: "ul", items: [] }; } list.items.push(m[1]); }
+    else if ((m = l.match(/^\s*\d+[.)]\s+(.*)$/))) { flushP(); if (!list || list.t !== "ol") { flushL(); list = { t: "ol", items: [] }; } list.items.push(m[1]); }
+    else if (!l.trim()) { flushP(); flushL(); }
+    else { flushL(); para.push(l.trim()); }
+    i++;
+  }
+  flushP(); flushL();
+  const box = el("div", { class: "md" }); box.innerHTML = html; return box;
+}
+
+// --- parçalar ---
+function empty(title, text) { return el("div", { class: "panel empty" }, el("strong", { text: title }), text); }
+function tags(f) {
+  const t = [];
+  if (f.gecikmeli) t.push(el("span", { class: "chip warn", title: "Kaynak verisi gecikmeli; işlem emrin saatine ait ilk fiyattan yapıldı", text: "gecikmeli" }));
+  if (f.gec) t.push(el("span", { class: "chip warn", title: "Kapanış saatinden sonra kapatıldı", text: "geç" }));
+  if (f.denetim === "ok") t.push(el("span", { class: "chip up", title: "Fiyat, kaynağın o dakikadaki mumuyla uyuşuyor", text: "denetlendi" }));
+  else if (f.denetim === "uyusmazlik") t.push(el("span", { class: "chip down", title: "Fiyat, kaynağın o dakikadaki mumunun dışında", text: "uyuşmazlık" }));
+  else if (f.denetim === "dogrulanamadi") t.push(el("span", { class: "chip flat", title: "Doğrulama için mum verisi alınamadı", text: "doğrulanamadı" }));
+  else t.push(el("span", { class: "chip flat", title: "Akşam denetimi henüz yapılmadı", text: "denetim bekliyor" }));
+  return el("div", { class: "tags" }, t);
+}
+function fillsTable(fills, withDay) {
+  if (!fills.length) return empty("İşlem yok", "Bu dönemde gerçekleşen sanal işlem bulunmuyor.");
+  const rows = fills.map((f) => el("tr", {},
+    el("td", { class: "mono" }, withDay ? dayTime(f.zaman) : time(f.zaman)),
+    el("td", {}, el("strong", { text: assetName(f.varlik) }), el("div", { class: "src", text: f.varlik })),
+    el("td", {}, el("span", { class: "chip " + (f.yon === "buy" ? "info" : "flat"), text: side(f.yon) })),
+    el("td", { class: "n" }, money(f.gerceklesme_fiyati), el("div", { class: "src", text: "ham " + money(f.ham_fiyat) })),
+    el("td", { class: "n" }, money(f.tutar_tl), el("div", { class: "src", text: "komisyon " + money(f.komisyon_tl) })),
+    el("td", {}, el("div", { class: "src", text: f.kaynak }), el("div", { class: "src", text: "fiyat saati " + time(f.kaynak_zamani) })),
+    el("td", {}, tags(f), el("details", { class: "why" }, el("summary", { text: "Gerekçe" }), el("p", { text: f.gerekce || "—" })))));
+  return el("div", { class: "panel scroll" }, el("table", {},
+    el("thead", {}, el("tr", {}, ["Saat", "Varlık", "Yön", "Fiyat", "Tutar", "Kaynak", "Durum"].map((h, i) => el("th", { class: i === 3 || i === 4 ? "n" : null, text: h })))),
+    el("tbody", {}, rows)));
+}
+
+function viewToday() {
+  const s = state, b = s.bugun || {};
+  const stats = el("div", { class: "stats" },
+    el("div", { class: "stat" }, el("span", { class: "label", text: "Bugün" }), el("span", { class: "v" }, changeChip(b.degisim_yuzde, D(b.degisim_tl))), el("span", { class: "muted", text: b.baslangic ? "gün başı " + money(b.baslangic) : "gün başı kaydı yok" })),
+    el("div", { class: "stat" }, el("span", { class: "label", text: "Nakit" }), el("span", { class: "v", text: money(s.nakit) })),
+    el("div", { class: "stat" }, el("span", { class: "label", text: "Bugünkü işlem" }), el("span", { class: "v", text: String(b.islem_sayisi ?? 0) }), el("span", { class: "muted", text: b.isabet && b.isabet.toplam ? `${b.isabet.isabetli}/${b.isabet.toplam} kârla kapandı` : "kapanan işlem yok" })),
+    el("div", { class: "stat" }, el("span", { class: "label", text: "Defter" }), el("span", { class: "v" }, el("span", { class: "chip " + (s.defter_saglam ? "up" : "down"), text: s.defter_saglam ? "değiştirilmemiş" : "zincir bozuk" })), el("span", { class: "muted", text: "hash zinciriyle doğrulanır" })));
+
+  const pos = s.pozisyonlar || [];
+  const posBlock = pos.length ? el("div", { class: "panel scroll" }, el("table", {},
+    el("thead", {}, el("tr", {}, ["Varlık", "Miktar", "Maliyet", "Zarar-kes", "Açılış"].map((h, i) => el("th", { class: i && i < 4 ? "n" : null, text: h })))),
+    el("tbody", {}, pos.map((p) => el("tr", {}, el("td", {}, el("strong", { text: assetName(p.varlik) })), el("td", { class: "n", text: num(8).format(D(p.miktar)) }),
+      el("td", { class: "n", text: money(p.maliyet) }), el("td", { class: "n", text: "%" + p.zarar_kes_yuzde }), el("td", { class: "mono", text: time(p.acilis) }))))))
+    : empty("Açık pozisyon yok", "Bütün para nakitte. Pozisyonlar BIST için 17:50'de, diğerleri için 18:00'de kapanır.");
+
+  const plan = s.plan;
+  const trig = (r) => r.tetik === "now" ? "hemen" : r.tetik === "below" ? `${money(r.seviye)} altına inerse` : `${money(r.seviye)} üstüne çıkarsa`;
+  const planBlock = plan ? el("div", { class: "panel" },
+    el("div", { class: "pad", style: "padding:14px 16px;border-bottom:1px solid var(--line)" }, el("p", { style: "margin:0;max-width:72ch", text: plan.ozet })),
+    el("div", { class: "rules" }, (plan.kurallar || []).length ? plan.kurallar.map((r) => el("div", { class: "rule" },
+      el("span", { class: "id", text: r.id }),
+      el("span", { class: "what", text: `${assetName(r.varlik)}: ${r.yon === "buy" ? (money(r.tutar_tl) + " al") : "pozisyonu sat"}, ${trig(r)} · ${r.gecerlilik}'e kadar` + (r.yon === "buy" ? ` · zarar-kes %${r.zarar_kes_yuzde}` + (r.kar_al_yuzde ? ` · kâr-al %${r.kar_al_yuzde}` : "") : "") }),
+      el("span", { class: "reason", text: r.gerekce }))) : el("div", { class: "empty", text: "Bu planda işlem kuralı yok: gün nakitte geçirilecek." })))
+    : empty("Bugün için plan yok", "Sabah 09:30 analizinden sonra günün planı burada görünür.");
+
+  const warns = s.uyarilar || [];
+  return el("div", { style: "display:grid;gap:22px" }, stats,
+    el("section", { class: "block" }, el("h2", { text: "Günün planı" }), planBlock),
+    el("section", { class: "block" }, el("h2", { text: "Açık pozisyonlar" }), posBlock,
+      (s.bekleyen || []).length ? el("p", { class: "muted", style: "margin:0", text: `${s.bekleyen.length} emir gecikmeli verinin gelmesini bekliyor.` }) : null),
+    el("section", { class: "block" }, el("h2", { text: "Bugünkü işlemler" }), fillsTable(s.bugun_islemler || [], false)),
+    warns.length ? el("section", { class: "block" }, el("h2", { text: "Uyarılar" }),
+      el("ul", { class: "warns" }, warns.map((w) => el("li", {}, el("span", { class: "t", text: time(w.zaman) }), el("span", { text: w.mesaj }))))) : null);
+}
+
+function viewLedger() {
+  const f = (state.islem_defteri || []).slice().sort((a, b) => (a.zaman < b.zaman ? 1 : -1));
+  return el("section", { class: "block" }, el("h2", { text: "Son 7 günün işlemleri" }),
+    el("p", { class: "muted", style: "margin:0;max-width:72ch", text: "Her işlemin fiyatı o anda kaynaktan çekildi. Ham fiyat kaynağın değeri, gerçekleşme fiyatı alış-satış farkı eklenmiş hâli. Akşam denetimi her fiyatı kaynağın o dakikadaki mumuyla karşılaştırır." }),
+    fillsTable(f, true));
+}
+
+function viewReports() {
+  const list = state.raporlar || [];
+  if (openReport) {
+    const box = el("div", { class: "panel pad" });
+    const rep = reportCache[openReport];
+    if (rep === undefined) box.append(el("p", { class: "muted", text: "Rapor yükleniyor…" }));
+    else if (rep === null) box.append(el("p", { class: "muted", text: "Bu raporun tam metni bulunamadı. Özeti listede görünüyor." }));
+    else box.append(markdown(rep));
+    return el("section", { class: "block" },
+      el("div", {}, el("button", { class: "link", onclick: () => { openReport = null; render(); }, text: "← Bütün raporlar" })),
+      el("h2", { text: dayName(openReport) }), box);
+  }
+  if (!list.length) return empty("Henüz rapor yok", "İlk günlük rapor 18:05'te, gün kapanınca hazırlanır.");
+  return el("section", { class: "block" }, el("h2", { text: "Günlük ve haftalık raporlar" }),
+    el("div", { class: "panel reports" }, list.map((r) => el("button", { class: "report-item", onclick: () => showReport(r.tarih) },
+      el("span", { class: "d", text: r.tarih.startsWith("hafta") ? r.tarih : dayName(r.tarih) }),
+      el("strong", { text: r.baslik }), el("span", { class: "muted", text: r.ozet })))));
+}
+
+async function showReport(day) {
+  openReport = day; render();
+  if (reportCache[day] !== undefined) return;
+  if (!db) { reportCache[day] = null; render(); return; }
+  try { const snap = await db.doc("raporlar/" + day).get(); reportCache[day] = snap.exists ? String(snap.data().markdown || "") : null; }
+  catch { reportCache[day] = null; }
+  render();
+}
+
+function equityChart(points, start) {
+  const W = 720, H = 260, L = 64, R = 16, T = 16, B = 34;
+  const vals = points.map((p) => D(p.ozvarlik)).concat([start]);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (hi - lo < start * 0.01) { lo = Math.min(lo, start * 0.995); hi = Math.max(hi, start * 1.005); }
+  const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
+  const x = (i) => L + (points.length === 1 ? (W - L - R) / 2 : (i * (W - L - R)) / (points.length - 1));
+  const y = (v) => T + ((hi - v) * (H - T - B)) / (hi - lo);
+  const ns = "http://www.w3.org/2000/svg";
+  const s = (tag, a) => { const n = document.createElementNS(ns, tag); for (const k in a) n.setAttribute(k, a[k]); return n; };
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Sanal portföyün gün sonu değeri" });
+  for (let k = 0; k <= 4; k++) {
+    const v = lo + ((hi - lo) * k) / 4, yy = y(v);
+    svg.append(s("line", { x1: L, x2: W - R, y1: yy, y2: yy, class: "grid" }));
+    const t = s("text", { x: L - 8, y: yy + 4, "text-anchor": "end", class: "axis" }); t.textContent = num(0).format(v); svg.append(t);
+  }
+  svg.append(s("line", { x1: L, x2: W - R, y1: y(start), y2: y(start), class: "base" }));
+  const pts = points.map((p, i) => [x(i), y(D(p.ozvarlik))]);
+  if (pts.length > 1) svg.append(s("path", { d: `M${pts[0][0]},${y(lo)} ` + pts.map((p) => `L${p[0]},${p[1]}`).join(" ") + ` L${pts[pts.length - 1][0]},${y(lo)} Z`, class: "area" }));
+  svg.append(s("path", { d: pts.map((p, i) => (i ? "L" : "M") + p[0] + "," + p[1]).join(" "), class: "line" }));
+  const step = Math.max(1, Math.ceil(points.length / 6));
+  points.forEach((p, i) => {
+    if (i % step && i !== points.length - 1) return;
+    const t = s("text", { x: x(i), y: H - 10, "text-anchor": "middle", class: "axis" });
+    t.textContent = new Date(p.gun + "T12:00:00+03:00").toLocaleDateString("tr-TR", { day: "numeric", month: "short" }); svg.append(t);
+  });
+  const last = pts[pts.length - 1]; svg.append(s("circle", { cx: last[0], cy: last[1], r: 4.5, class: "dot" }));
+  return el("div", { class: "panel pad chart" }, svg);
+}
+
+function viewPerf() {
+  const start = D(state.baslangic_nakit) || 10000, pts = state.egri || [], k = state.kiyas || {}, hr = state.isabet || {};
+  const me = pts.length ? D(pts[pts.length - 1].ozvarlik) : null;
+  const rows = [["Asistan", me, true], ["Hiç işlem yapmasaydık", D(k.nakit)], ["Sadece Bitcoin tutsaydık", D(k.btc_tut)], ["Sadece gram altın tutsaydık", D(k.altin_tut)]];
+  const vals = rows.map((r) => r[1]).filter((v) => v != null);
+  const maxv = Math.max(...vals, start), minv = Math.min(...vals, start) * 0.98;
+  const bench = el("div", { class: "panel pad bench" }, rows.map(([name, v, mine]) => el("div", { class: "bench-row" },
+    el("span", { text: name, style: mine ? "font-weight:600" : null }),
+    el("div", { class: "bar" }, v == null ? null : el("i", { class: mine ? "me" : null, style: `width:${Math.max(2, ((v - minv) / (maxv - minv)) * 100)}%` })),
+    el("span", { class: "num", text: v == null ? "veri yok" : money(v) }))));
+  return el("div", { style: "display:grid;gap:22px" },
+    el("section", { class: "block" }, el("h2", { text: "Gün sonu değeri" }),
+      pts.length ? equityChart(pts, start) : empty("Henüz kapanmış gün yok", "İlk gün 18:05'te kapanınca grafik burada başlar. Kesikli çizgi başlangıçtaki 10.000 TL'yi gösterir.")),
+    el("section", { class: "block" }, el("h2", { text: "Basit alternatiflerle kıyas" }),
+      el("p", { class: "muted", style: "margin:0;max-width:72ch", text: `${k.baslangic_gunu ? dayName(k.baslangic_gunu) : "İlk gün"} başlangıç kabul edilir. Asistan masraflar düşülmüş hâliyle gösterilir.` }), bench),
+    el("section", { class: "block" }, el("h2", { text: "İsabet" }),
+      el("div", { class: "stats" },
+        el("div", { class: "stat" }, el("span", { class: "label", text: "Kârla kapanan" }), el("span", { class: "v", text: hr.toplam ? `${hr.isabetli} / ${hr.toplam}` : "—" })),
+        el("div", { class: "stat" }, el("span", { class: "label", text: "Oran" }), el("span", { class: "v", text: hr.oran != null ? "%" + num(2).format(D(hr.oran)) : "—" }), el("span", { class: "muted", text: "komisyon ve fark düşüldükten sonra" })))));
+}
+
+function viewMemory() {
+  const m = (state.olay_hafizasi || "").trim();
+  return el("section", { class: "block" }, el("h2", { text: "Olay hafızası" }),
+    el("p", { class: "muted", style: "margin:0;max-width:72ch", text: "Her akşam o günün haberleri ve piyasanın gerçek tepkisi buraya eklenir. Sabah analizi benzer durumları bu kayıtlarda arar." }),
+    m ? el("div", { class: "panel pad" }, markdown(m)) : empty("Hafıza henüz boş", "İlk kayıt ilk günün akşam raporuyla eklenir."));
+}
+
+function viewNotes() {
+  return el("div", { style: "display:grid;gap:22px" },
+    el("section", { class: "block" }, el("h2", { text: "Varsayımlar" }), el("div", { class: "panel pad" }, el("ul", { class: "notes" }, (state.varsayimlar || []).map((v) => el("li", { text: v }))))),
+    el("section", { class: "block" }, el("h2", { text: "Kurallar" }), el("div", { class: "panel pad" }, el("ul", { class: "notes" },
+      el("li", { text: "Para sanal, fiyatlar gerçek. Her fiyat programın o anda kaynaktan çektiği değerdir; yapay zekâ fiyat yazamaz." }),
+      el("li", { text: "Veri alınamazsa ya da eskiyse işlem yapılmaz ve bu durum uyarılara yazılır." }),
+      el("li", { text: "Tek varlığa en fazla %40, pozisyon başına en fazla %3 zarar-kes. Gün içi kayıp %5'e ulaşırsa o gün yeni alım yapılmaz." }),
+      el("li", { text: "BIST pozisyonları 17:50'de, diğerleri 18:00'de kapanır. Hafta sonu işlem yok." }),
+      el("li", { text: "Kayıtlar silinemez ve değiştirilemez; her kayıt bir öncekinin özetini (hash) taşır." }),
+      el("li", { text: "Buradaki hiçbir şey yatırım tavsiyesi değildir. Gerçek işlem kararlarını ve sorumluluğunu sen alırsın." })))),
+    (state.turlar || []).length ? el("section", { class: "block" }, el("h2", { text: "Bugünkü turlar" }),
+      el("div", { class: "panel pad" }, el("div", { class: "tags" }, state.turlar.map((t) => el("span", { class: "chip " + (t.tur === "kacirildi" || t.tur === "limit" ? "warn" : "flat"), text: `${time(t.zaman)} ${t.tur}` }))))) : null);
+}
+
+function currentTab() { const h = location.hash.replace("#", ""); return TABS.includes(h) ? h : "bugun"; }
+
+function render() {
+  const tab = currentTab();
+  document.querySelectorAll("nav.tabs a").forEach((a) => a.setAttribute("aria-current", a.dataset.tab === tab ? "page" : "false"));
+  const view = document.getElementById("view");
+  view.replaceChildren();
+  if (!state) {
+    view.append(loadState === "loading" ? empty("Yükleniyor…", "Veriler getiriliyor.")
+      : loadState === "unavailable" ? empty("Veriye ulaşılamadı", "Bu görünümde sitenin veritabanı açılamadı. claude.ai'de oturum açık olarak tekrar dene.")
+      : empty("Henüz veri yok", "İlk tur yapılınca burada görünecek. Sabah analizi hafta içi 09:30'da, ilk gün sonu raporu 18:05'te hazırlanır."));
+    return;
+  }
+  const s = state, start = D(s.baslangic_nakit) || 10000, eq = D(s.ozvarlik);
+  document.getElementById("stamp").textContent = "Son güncelleme: " + dayTime(s.son_guncelleme);
+  document.getElementById("equity").textContent = money(eq);
+  document.getElementById("from").textContent = "başlangıç " + money(start);
+  document.getElementById("total-chip").replaceChildren(eq == null ? "" : changeChip(((eq - start) / start) * 100, eq - start));
+  view.append({ bugun: viewToday, defter: viewLedger, raporlar: viewReports, performans: viewPerf, hafiza: viewMemory, notlar: viewNotes }[tab]());
+}
+
+window.addEventListener("hashchange", () => { if (currentTab() !== "raporlar") openReport = null; render(); });
+
+async function boot() {
+  render();
+  if (YEREL) { state = YEREL; render(); return; }
+  const timer = setTimeout(() => { if (!state) { loadState = "empty"; render(); } }, 10000);
+  try {
+    db = window.claude && (await window.claude.use("db"));
+  } catch { db = null; }
+  if (!db) { clearTimeout(timer); loadState = "unavailable"; render(); return; }
+  db.doc("durum/guncel").onSnapshot((snap) => {
+    clearTimeout(timer);
+    if (snap.exists) { state = snap.data(); reportCache = {}; } else { loadState = "empty"; }
+    render();
+  }, () => { clearTimeout(timer); if (!state) { loadState = "unavailable"; render(); } });
+}
+boot();
+</script>

@@ -1,7 +1,7 @@
 {
   "_not": "Varsayım=true olan maliyetler gerçek aracı kurum/banka oranlarıyla güncellenebilir. BIST 30 listesi her çeyrek (1 Ocak 2027) güncellenmeli. 2027 dini bayramları açıklanınca tatillere eklenmeli. Kaynaklar: docs/dogrulama.md",
   "baslangic_nakit": "10000",
-  "site_url": null,
+  "site_url": "https://claude.ai/artifact/R4yP35yCYaBHy1DzeX4UPp",
   "risk": {
     "varlik_basina_azami_yuzde": "40",
     "azami_zarar_kes_yuzde": "3",
