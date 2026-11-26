@@ -11,7 +11,8 @@
 ## 1. Veri
 - `mkdir -p veri/ajan`
 - `.venv/bin/python -m asistan snapshot > veri/snapshot-<BUGÜN>-sabah.json`
-- Dosyayı okuma, ajanlar okuyacak. Sadece `status` çıktısına bak.
+- Dosyayı okuma, ajanlar okuyacak. Kendi genel görünümün için `.venv/bin/python -m asistan status` çalıştır.
+- Snapshot bütün varlıklar için yaklaşık 100 istek yapar ve bunu günde sadece bir kez çalıştır. Gün içinde `--varliklar` ile sınırlı snapshot al.
 
 ## 2. Ajanlar (Agent aracı ile)
 - **Paralel çalıştır:** Gündem ajanı (`model: "sonnet"`, talimat: "`ajanlar/gundem.md` dosyasını oku ve uygula. BUGÜN=<BUGÜN>.") ve grafik ajanı (`model: "sonnet"`, talimat: "`ajanlar/grafik.md` dosyasını oku ve uygula. BUGÜN=<BUGÜN>.").

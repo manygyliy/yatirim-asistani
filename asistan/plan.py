@@ -17,9 +17,10 @@ def _dec(v) -> Decimal | None:
     if v is None or v == "":
         return None
     try:
-        return Decimal(str(v))
+        d = Decimal(str(v))
     except InvalidOperation:
         return None
+    return d if d.is_finite() else None
 
 
 def _time(v) -> time | None:
@@ -50,6 +51,9 @@ def validate_plan(raw: dict, cfg: Config, now: datetime) -> Plan:
     rules, seen = [], set()
     cap = cfg.start_cash * cfg.risk.max_asset_pct / 100
     for i, r in enumerate(raw_rules, 1):
+        if not isinstance(r, dict):
+            errors.append(f"Kural {i}: geçersiz biçim (bir nesne olmalı)")
+            continue
         rid = str(r.get("id") or "").strip()
         tag = f"Kural {rid or i}"
         n_before = len(errors)

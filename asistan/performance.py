@@ -51,15 +51,16 @@ def _price(asset, cfg, now, quote_fn):
         return None
 
 
-def record_day_end(ledger: Ledger, cfg: Config, now: datetime, quote_fn=get_quote):
-    day = now.astimezone(clock.TZ).date()
+def record_day_end(ledger: Ledger, cfg: Config, now: datetime, quote_fn=get_quote, day: date | None = None):
+    today = now.astimezone(clock.TZ).date()
+    day = day or today
     existing = [e for e in ledger.events("day_end") if e.data.get("day") == day.isoformat()]
     if existing:
         return existing[-1]
     return ledger.append("day_end", {
         "day": day.isoformat(), "equity": equity(ledger, cfg, now, quote_fn),
         "btc": _price("BTC", cfg, now, quote_fn), "altin": _price("ALTIN", cfg, now, quote_fn),
-        "acik_pozisyon": sorted(ledger.positions()),
+        "acik_pozisyon": sorted(ledger.positions()), "gec": day != today,
     }, now)
 
 

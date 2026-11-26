@@ -4,6 +4,7 @@ Fiyat her zaman quote_fn'den (gerçek kaynak) gelir; bu modülün hiçbir fonksi
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Callable
@@ -16,6 +17,7 @@ from .prices import candle_after, get_quote
 
 CENT = Decimal("0.01")
 FRESH = timedelta(seconds=60)
+STALE_SELL = timedelta(minutes=60)
 QuoteFn = Callable[[str, Config, datetime], Quote]
 
 
@@ -84,6 +86,10 @@ def place_order(
     if not reason or not reason.strip():
         return reject("Gerekçe boş olamaz")
     if side == "buy":
+        if amount_tl is None or not Decimal(amount_tl).is_finite() or amount_tl <= 0:
+            return reject("Alım tutarı geçerli, sıfırdan büyük bir sayı olmalı")
+        if take_pct is not None and (not Decimal(take_pct).is_finite() or take_pct <= 0):
+            return reject(f"Kâr-al yüzdesi sıfırdan büyük olmalı (verilen: {take_pct})")
         msg = risk.check_stop(cfg, Decimal(stop_pct))
         if msg:
             return reject(msg)
@@ -130,15 +136,30 @@ def fill_pending(ledger: Ledger, cfg: Config, now: datetime, candle_fn=candle_af
     out = []
     for o in ledger.pending_orders():
         asset = cfg.assets[o.data["asset"]]
+        oday = o.ts.astimezone(clock.TZ).date()
+        close = datetime.combine(oday, clock.close_time(asset, oday, cfg), clock.TZ)
         c = candle_fn(asset.id, cfg, o.ts)
-        if c is not None and c.start <= now:
-            f = _fill(ledger, cfg, o, c.open, c.source, c.start, True, now)
-            out.append(OrderResult("filled", f.id, f"{asset.id} bekleyen emri gerçekleşti: {f.data['fill_price']} TL"))
+        if o.data["side"] == "buy":
+            # Alım yalnızca emrin kendi seansı içindeki bir mumdan gerçekleşebilir.
+            if c is not None and c.start <= now and c.start < close:
+                f = _fill(ledger, cfg, o, c.open, c.source, c.start, True, now)
+                out.append(OrderResult("filled", f.id, f"{asset.id} bekleyen alım gerçekleşti: {f.data['fill_price']} TL"))
+            elif now >= close:
+                ev = ledger.append("cancel", {"order_id": o.id, "asset": asset.id, "reason": "Gecikmeli veri seans kapanışına kadar gelmedi"}, now)
+                out.append(OrderResult("cancelled", ev.id, f"{asset.id} bekleyen alım emri iptal edildi"))
             continue
-        close = datetime.combine(o.ts.astimezone(clock.TZ).date(), clock.close_time(asset, o.ts.date(), cfg), clock.TZ)
-        if o.data["side"] == "buy" and now >= close:
-            ev = ledger.append("cancel", {"order_id": o.id, "asset": asset.id, "reason": "Gecikmeli veri kapanışa kadar gelmedi"}, now)
-            out.append(OrderResult("cancelled", ev.id, f"{asset.id} bekleyen alım emri iptal edildi"))
+        # Satış: iptal edilmez (pozisyon açık kalmasın); bir sonraki seansın ilk mumundan da gerçekleşebilir.
+        if c is not None and c.start <= now:
+            if c.start > close + STALE_SELL:
+                o = replace(o, data={**o.data, "late": True})
+            f = _fill(ledger, cfg, o, c.open, c.source, c.start, True, now)
+            out.append(OrderResult("filled", f.id, f"{asset.id} bekleyen satış gerçekleşti: {f.data['fill_price']} TL"))
+        elif now - o.ts > STALE_SELL:
+            warned = any(e.data.get("order_id") == o.id for e in ledger.events("warning"))
+            if not warned:
+                ledger.append("warning", {"order_id": o.id, "asset": asset.id,
+                                          "message": f"{asset.id} için bekleyen satış {o.ts.strftime('%H:%M')}'den beri gerçekleşmedi; "
+                                                     "kaynağın bir sonraki fiyatı bekleniyor"}, now)
     return out
 
 

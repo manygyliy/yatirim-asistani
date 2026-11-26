@@ -4,7 +4,7 @@ Planın tetiklerini, zarar-kes/kâr-al seviyelerini ve kapanış saatlerini uygu
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 
 from . import clock
 from .config import Config
@@ -16,6 +16,7 @@ from .trading import close_all, equity, fill_pending, place_order
 
 LATE_AFTER = timedelta(minutes=10)
 NO_DATA_QUIET = timedelta(minutes=30)
+NOON = time(12, 0)
 
 
 def _note_no_data(ledger: Ledger, asset: str, reason: str, now: datetime, rule_id: str | None) -> None:
@@ -36,36 +37,50 @@ def _price_or_none(asset: str, cfg: Config, now: datetime, quote_fn):
 def run_once(ledger: Ledger, cfg: Config, now: datetime, quote_fn=get_quote, candle_fn=candle_after) -> list[str]:
     now = now.astimezone(clock.TZ)
     today = now.date()
-    if not clock.is_weekday(today) or now.time() < cfg.times.watch_from:
+    if now.time() < cfg.times.watch_from:
         return []
     actions: list[str] = []
 
     def did(results):
         actions.extend(r.message for r in results)
 
-    # 1) Önceki günden kalan pozisyonlar: geç kapanış
-    stale = [a for a, p in ledger.positions().items() if p.opened_ts.astimezone(clock.TZ).date() < today]
+    def leftovers():
+        """Önceki günlerden kalan pozisyonlar ve emirler."""
+        pos = [a for a, p in ledger.positions().items() if p.opened_ts.astimezone(clock.TZ).date() < today]
+        pend = [o for o in ledger.pending_orders() if o.ts.astimezone(clock.TZ).date() < today]
+        return pos, pend
+
+    # 1) Önceki günden kalan pozisyonlar: geç kapanış (hafta sonu sadece BIST dışı varlıklar)
+    weekend = not clock.is_weekday(today)
     pending_assets = {o.data["asset"] for o in ledger.pending_orders()}
-    stale = [a for a in stale if a not in pending_assets]
+    stale = [a for a in leftovers()[0] if a not in pending_assets]
+    if weekend:
+        stale = [a for a in stale if cfg.assets[a].kind != "bist"]
     if stale:
         did(close_all(ledger, cfg, now, assets=stale, late=True, quote_fn=quote_fn))
+    if weekend:
+        return actions
 
-    # 2) Gün başı kaydı (kıyas senaryoları için BTC ve altın fiyatı da)
-    if ledger.day_start(today) is None:
-        ledger.append(
-            "day_start",
-            {
-                "day": today.isoformat(),
-                "equity": equity(ledger, cfg, now, quote_fn),
-                "btc": _price_or_none("BTC", cfg, now, quote_fn),
-                "altin": _price_or_none("ALTIN", cfg, now, quote_fn),
-            },
-            now,
-        )
-        actions.append("Gün başı kaydı yazıldı")
-
-    # 3) Gecikmeli verideki bekleyen emirler
+    # 2) Gecikmeli verideki bekleyen emirler
     did(fill_pending(ledger, cfg, now, candle_fn))
+
+    # 3) Gün başı kaydı: dünden kalanlar kapanınca yazılır ki günün sonucu temiz olsun.
+    #    Öğlene kadar kapanmazlarsa "eksik" işaretiyle yine yazılır.
+    if ledger.day_start(today) is None:
+        pos, pend = leftovers()
+        if not pos and not pend or now.time() >= NOON:
+            ledger.append(
+                "day_start",
+                {
+                    "day": today.isoformat(),
+                    "equity": equity(ledger, cfg, now, quote_fn),
+                    "btc": _price_or_none("BTC", cfg, now, quote_fn),
+                    "altin": _price_or_none("ALTIN", cfg, now, quote_fn),
+                    "eksik": bool(pos or pend),
+                },
+                now,
+            )
+            actions.append("Gün başı kaydı yazıldı" + (" (dünden kalan pozisyon kapanmadı)" if pos or pend else ""))
 
     # 4) Zarar-kes / kâr-al
     pending_assets = {o.data["asset"] for o in ledger.pending_orders()}

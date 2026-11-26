@@ -48,7 +48,11 @@ def cmd_watch(args) -> int:
     with locked():
         cfg, led = _open()
         now = clock.now()
-        actions = run_once(led, cfg, now)
+        try:
+            actions = run_once(led, cfg, now)
+        except Exception as e:
+            led.append("warning", {"message": f"Bekçi hatası: {type(e).__name__}: {e}"}, now)
+            raise
         in_window = clock.is_weekday(now.date()) and cfg.times.watch_from <= now.time() <= cfg.times.close.replace(minute=30)
         last = [e for e in led.events("run", day=now.date()) if e.data.get("tur") == "bekci"]
         heartbeat = in_window and (not last or now - last[-1].ts >= timedelta(minutes=55))
@@ -92,17 +96,28 @@ def cmd_snapshot(args) -> int:
     return 0
 
 
+def _num(value: str, name: str) -> Decimal:
+    try:
+        d = Decimal(str(value).replace(",", "."))
+    except Exception:
+        raise ValueError(f"{name} bir sayı olmalı (verilen: {value})") from None
+    if not d.is_finite():
+        raise ValueError(f"{name} bir sayı olmalı (verilen: {value})")
+    return d
+
+
 def _order(args, side) -> int:
     from .trading import place_order
 
+    kw = {}
+    amount = None
+    if side == "buy":
+        amount = _num(args.tutar, "tutar")
+        kw = {"stop_pct": _num(args.stop, "zarar-kes"), "take_pct": _num(args.take, "kâr-al") if args.take else None}
     with locked():
         cfg, led = _open()
         now = clock.now()
-        kw = {}
-        if side == "buy":
-            kw = {"stop_pct": Decimal(args.stop), "take_pct": Decimal(args.take) if args.take else None}
-        r = place_order(led, cfg, args.asset, side, Decimal(args.tutar) if side == "buy" else None, args.reason, now,
-                        quote_fn=_quote, **kw)
+        r = place_order(led, cfg, args.asset, side, amount, args.reason, now, quote_fn=_quote, **kw)
     out({"durum": r.status, "mesaj": r.message, "kayit": r.event_id})
     return 0 if r.status in ("filled", "pending") else 1
 
@@ -211,26 +226,42 @@ def cmd_close_day(args) -> int:
     with locked():
         cfg, led = _open()
         now = clock.now()
-        today = now.date()
-        if not clock.is_weekday(today):
-            out({"durum": "İşlem günü değil"})
-            return 0
+        target = close_target_day(now, cfg)
+        if target is None:
+            out({"hata": f"Kapanış saati ({cfg.times.close.strftime('%H:%M')}) henüz gelmedi; gün kapatılmadı"})
+            return 1
         from . import prices
 
-        fill_pending(led, cfg, now, lambda a, c, t: prices.candle_after(a, c, t))
-        pending = {o.data["asset"] for o in led.pending_orders()}
-        still = [a for a in led.positions() if a not in pending]
-        late_close = []
-        if still and now.time() >= cfg.times.close:
-            close_dt = datetime.combine(today, cfg.times.close, clock.TZ)
-            late = now > close_dt + timedelta(minutes=10)
-            late_close = [r.message for r in close_all(led, cfg, now, assets=still, late=late, quote_fn=_quote)]
-        record_day_end(led, cfg, now, _quote)
-        audit = audit_day(led, cfg, today, now=now)
-        out({"gun": today, "kapanis_islemleri": late_close, "acik_kalan": sorted(led.positions()),
-             "bekleyen": sorted(pending), "denetim": audit["ozet"], "zincir_saglam": audit["zincir_saglam"],
-             "sonuc": daily(led, cfg, today)})
+        late_close, pending = [], set()
+        if target == now.date():
+            fill_pending(led, cfg, now, lambda a, c, t: prices.candle_after(a, c, t))
+            pending = {o.data["asset"] for o in led.pending_orders()}
+            still = [a for a in led.positions() if a not in pending]
+            if still:
+                close_dt = datetime.combine(target, cfg.times.close, clock.TZ)
+                late = now > close_dt + timedelta(minutes=10)
+                late_close = [r.message for r in close_all(led, cfg, now, assets=still, late=late, quote_fn=_quote)]
+        else:
+            pending = {o.data["asset"] for o in led.pending_orders()}
+        record_day_end(led, cfg, now, _quote, day=target)
+        audit = audit_day(led, cfg, target, now=now)
+        out({"gun": target, "gec_calisti": target != now.date(), "kapanis_islemleri": late_close,
+             "acik_kalan": sorted(led.positions()), "bekleyen": sorted(pending), "denetim": audit["ozet"],
+             "zincir_saglam": audit["zincir_saglam"], "sonuc": daily(led, cfg, target)})
     return 0
+
+
+def close_target_day(now, cfg):
+    """Kapatılacak işlem günü. Kapanıştan sonra bugün; ertesi sabah ya da hafta sonu önceki hafta içi günü."""
+    today = now.date()
+    if clock.is_weekday(today) and now.time() >= cfg.times.close:
+        return today
+    if clock.is_weekday(today) and now.time() >= cfg.times.watch_from:
+        return None
+    d = today - timedelta(days=1)
+    while not clock.is_weekday(d):
+        d -= timedelta(days=1)
+    return d
 
 
 def cmd_export(args) -> int:

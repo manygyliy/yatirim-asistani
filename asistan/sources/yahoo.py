@@ -51,17 +51,17 @@ def get_candles(symbol: str, interval: str, limit: int) -> list[Candle]:
     return _candles(_chart(symbol, f"interval={interval}&range={rng}"))[-limit:]
 
 
-def _window(symbol: str, at: datetime) -> list[Candle]:
+def _window(symbol: str, at: datetime, ahead: timedelta) -> list[Candle]:
     p1 = int((at - timedelta(minutes=2)).timestamp())
-    p2 = int((at + timedelta(hours=1)).timestamp())
+    p2 = int((at + ahead).timestamp())
     return _candles(_chart(symbol, f"interval=1m&period1={p1}&period2={p2}"))
 
 
 def get_candle_after(symbol: str, at: datetime) -> Candle | None:
-    """start >= at olan ilk 1 dakikalık mum."""
-    return next((c for c in _window(symbol, at) if c.start >= at), None)
+    """start >= at olan ilk 1 dakikalık mum. Seans kapalıysa sonraki seansa kadar bakar (hafta sonu dahil)."""
+    return next((c for c in _window(symbol, at, timedelta(days=4)) if c.start >= at), None)
 
 
 def get_candle(symbol: str, at: datetime) -> Candle | None:
     """at anını içeren 1 dakikalık mum."""
-    return next((c for c in _window(symbol, at) if c.start <= at < c.start + timedelta(minutes=1)), None)
+    return next((c for c in _window(symbol, at, timedelta(hours=1)) if c.start <= at < c.start + timedelta(minutes=1)), None)

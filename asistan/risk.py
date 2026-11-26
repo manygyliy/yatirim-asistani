@@ -20,7 +20,7 @@ def pending_buy_total(ledger: Ledger, cfg: Config) -> Decimal:
 
 
 def check_stop(cfg: Config, stop_pct: Decimal) -> str | None:
-    if stop_pct <= 0 or stop_pct > cfg.risk.max_stop_pct:
+    if not stop_pct.is_finite() or stop_pct <= 0 or stop_pct > cfg.risk.max_stop_pct:
         return f"Zarar-kes %0 ile %{cfg.risk.max_stop_pct} arasında olmalı (verilen: %{stop_pct})"
     return None
 
