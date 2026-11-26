@@ -1,0 +1,28 @@
+{
+  "tarih": "YYYY-MM-DD",
+  "ozet": "Günün genel görüşü: neye bakıyoruz, neden.",
+  "kurallar": [
+    {
+      "id": "k1",
+      "varlik": "BTC",
+      "yon": "al",
+      "tetik": "alti",
+      "seviye": "SNAPSHOT'TAKİ GERÇEK FİYATA GÖRE BELİRLENEN SEVİYE",
+      "tutar_tl": "3000",
+      "zarar_kes_yuzde": "2.5",
+      "kar_al_yuzde": "2",
+      "gecerlilik": "16:00",
+      "gerekce": "Hangi haber, hangi geçmiş benzerlik, hangi gösterge — kaynaklarıyla."
+    },
+    {
+      "id": "k2",
+      "varlik": "BTC",
+      "yon": "sat",
+      "tetik": "ustu",
+      "seviye": "…",
+      "gecerlilik": "17:00",
+      "gerekce": "…"
+    }
+  ],
+  "_aciklama": "tetik: hemen | alti | ustu. yon: al | sat. Satış kuralı pozisyonun tamamını satar. zarar_kes_yuzde en fazla 3 (yazılmazsa 3). tutar_tl en fazla 4000. gecerlilik kapanıştan (BIST 17:50, diğerleri 18:00) sonra olamaz. Her kural için yeni bir id kullan."
+}
