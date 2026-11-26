@@ -9,7 +9,7 @@ import fcntl
 import json
 import sys
 from contextlib import contextmanager
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -203,9 +203,64 @@ def cmd_hourly_precheck(args) -> int:
     return 0
 
 
+def cmd_close_day(args) -> int:
+    from .audit import audit_day
+    from .performance import daily, record_day_end
+    from .trading import close_all, fill_pending
+
+    with locked():
+        cfg, led = _open()
+        now = clock.now()
+        today = now.date()
+        if not clock.is_weekday(today):
+            out({"durum": "İşlem günü değil"})
+            return 0
+        from . import prices
+
+        fill_pending(led, cfg, now, lambda a, c, t: prices.candle_after(a, c, t))
+        pending = {o.data["asset"] for o in led.pending_orders()}
+        still = [a for a in led.positions() if a not in pending]
+        late_close = []
+        if still and now.time() >= cfg.times.close:
+            close_dt = datetime.combine(today, cfg.times.close, clock.TZ)
+            late = now > close_dt + timedelta(minutes=10)
+            late_close = [r.message for r in close_all(led, cfg, now, assets=still, late=late, quote_fn=_quote)]
+        record_day_end(led, cfg, now, _quote)
+        audit = audit_day(led, cfg, today, now=now)
+        out({"gun": today, "kapanis_islemleri": late_close, "acik_kalan": sorted(led.positions()),
+             "bekleyen": sorted(pending), "denetim": audit["ozet"], "zincir_saglam": audit["zincir_saglam"],
+             "sonuc": daily(led, cfg, today)})
+    return 0
+
+
+def cmd_export(args) -> int:
+    from .export import build_state, write_local_html, write_report_doc, write_state
+
+    cfg, led = _open()
+    now = clock.now()
+    paths = {"durum": write_state(led, cfg, now, quote_fn=_quote)}
+    md = ROOT / "raporlar" / f"{now.date().isoformat()}.md"
+    if md.exists():
+        paths["rapor"] = write_report_doc(now.date(), md)
+    tpl = ROOT / "site" / "index.html"
+    if tpl.exists():
+        state = json.loads(paths["durum"].read_text(encoding="utf-8"))
+        paths["yerel_html"] = write_local_html(state, template=tpl)
+    out({k: str(v) for k, v in paths.items()})
+    return 0
+
+
+def cmd_verify_chain(args) -> int:
+    _, led = _open()
+    ok = led.verify_chain()
+    out({"defter_saglam": ok, "kayit_sayisi": len(led.events())})
+    return 0 if ok else 1
+
+
 COMMANDS = {
     "watch": cmd_watch, "quote": cmd_quote, "snapshot": cmd_snapshot, "buy": cmd_buy, "sell": cmd_sell,
     "plan-load": cmd_plan_load, "status": cmd_status, "log-run": cmd_log_run, "hourly-precheck": cmd_hourly_precheck,
+    "close-day": cmd_close_day, "export": cmd_export, "verify-chain": cmd_verify_chain,
 }
 
 
@@ -233,6 +288,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("tur")
     s.add_argument("--note", default=None)
     sub.add_parser("hourly-precheck", help="Saatlik kontrol: önemli bir şey oldu mu?")
+    sub.add_parser("close-day", help="Gün sonu: kapanış, denetim, günlük sonuç")
+    sub.add_parser("export", help="site/durum.json ve raporları hazırlar")
+    sub.add_parser("verify-chain", help="Defterin değiştirilmediğini doğrular")
     return p
 
 

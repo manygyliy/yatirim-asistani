@@ -66,6 +66,16 @@ def test_log_run_rejects_unknown_kind(run):
     assert run("log-run", "rastgele")[0] == 1
 
 
+def test_close_day_closes_late_and_audits(run, monkeypatch):
+    run("buy", "BTC", "2000", "--reason", "deneme")
+    monkeypatch.setattr(cli.clock, "now", lambda: MON.replace(hour=18, minute=40))
+    monkeypatch.setattr(prices, "candle_at", lambda a, c, at: None)
+    code, res = run("close-day")
+    assert code == 0 and res["acik_kalan"] == [] and len(res["kapanis_islemleri"]) == 1
+    assert res["denetim"]["dogrulanamadi"] == 2 and res["zincir_saglam"]
+    assert res["sonuc"]["islem_sayisi"] == 1
+
+
 def test_hourly_precheck_flags_big_move(run):
     run("hourly-precheck")
     run.market.set("BTC", 3060000)  # %2
