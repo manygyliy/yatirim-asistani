@@ -123,9 +123,15 @@ def write_state(ledger: Ledger, cfg: Config, now: datetime, path: Path = ROOT / 
     return path
 
 
-def write_report_doc(day: date, markdown_path: Path, out_dir: Path = ROOT / "site") -> Path:
-    p = Path(out_dir) / f"rapor-{day.isoformat()}.json"
-    p.write_text(json.dumps({"tarih": day.isoformat(), "markdown": Path(markdown_path).read_text(encoding="utf-8")},
+def todays_report_files(day: date, reports_dir: Path = ROOT / "raporlar") -> list[Path]:
+    """Bugünün raporları: YYYY-MM-DD.md, YYYY-MM-DD-sabah.md gibi. Haftalık rapor cuma günü ayrıca eklenir."""
+    return sorted(p for p in Path(reports_dir).glob(f"{day.isoformat()}*.md"))
+
+
+def write_report_doc(key, markdown_path: Path, out_dir: Path = ROOT / "site") -> Path:
+    key = key.isoformat() if isinstance(key, date) else str(key)
+    p = Path(out_dir) / f"rapor-{key}.json"
+    p.write_text(json.dumps({"tarih": key, "markdown": Path(markdown_path).read_text(encoding="utf-8")},
                             ensure_ascii=False), encoding="utf-8")
     return p
 

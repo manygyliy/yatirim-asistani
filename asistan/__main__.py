@@ -234,14 +234,17 @@ def cmd_close_day(args) -> int:
 
 
 def cmd_export(args) -> int:
-    from .export import build_state, write_local_html, write_report_doc, write_state
+    from .export import todays_report_files, write_local_html, write_report_doc, write_state
 
     cfg, led = _open()
     now = clock.now()
     paths = {"durum": write_state(led, cfg, now, quote_fn=_quote)}
-    md = ROOT / "raporlar" / f"{now.date().isoformat()}.md"
-    if md.exists():
-        paths["rapor"] = write_report_doc(now.date(), md)
+    reports = todays_report_files(now.date())
+    if args.hafta:
+        reports.append(ROOT / "raporlar" / f"{args.hafta}.md")
+    for md in reports:
+        if md.exists():
+            paths["rapor:" + md.stem] = write_report_doc(md.stem, md)
     tpl = ROOT / "site" / "index.html"
     if tpl.exists():
         state = json.loads(paths["durum"].read_text(encoding="utf-8"))
@@ -289,7 +292,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--note", default=None)
     sub.add_parser("hourly-precheck", help="Saatlik kontrol: önemli bir şey oldu mu?")
     sub.add_parser("close-day", help="Gün sonu: kapanış, denetim, günlük sonuç")
-    sub.add_parser("export", help="site/durum.json ve raporları hazırlar")
+    s = sub.add_parser("export", help="site/durum.json ve bugünün raporlarını hazırlar")
+    s.add_argument("--hafta", default=None, help="Haftalık rapor dosya adı (uzantısız), ör. hafta-2026-48")
     sub.add_parser("verify-chain", help="Defterin değiştirilmediğini doğrular")
     return p
 

@@ -164,7 +164,13 @@ const D = (x) => (x == null || x === "" ? null : Number(x));
 const money = (x) => (D(x) == null ? "—" : tl.format(D(x)));
 function time(iso) { if (!iso) return "—"; try { return new Date(iso).toLocaleTimeString("tr-TR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }); } catch { return "—"; } }
 function dayTime(iso) { if (!iso) return "—"; try { return new Date(iso).toLocaleString("tr-TR", { timeZone: TZ, day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); } catch { return "—"; } }
-function dayName(isoDate) { try { return new Date(isoDate + "T12:00:00+03:00").toLocaleDateString("tr-TR", { timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" }); } catch { return isoDate; } }
+function dayName(key) {
+  const m = String(key || "").match(/^(\d{4}-\d{2}-\d{2})(-sabah)?$/);
+  if (!m) { const w = String(key || "").match(/^hafta-(\d{4})-(\d{1,2})$/); return w ? `${w[1]} · ${w[2]}. hafta değerlendirmesi` : String(key || ""); }
+  const d = new Date(m[1] + "T12:00:00+03:00");
+  if (isNaN(d)) return key;
+  return d.toLocaleDateString("tr-TR", { timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" }) + (m[2] ? " · sabah analizi" : "");
+}
 function changeChip(pct, tlv) {
   const p = D(pct); if (p == null) return el("span", { class: "chip flat", text: "henüz yok" });
   const cls = p > 0 ? "up" : p < 0 ? "down" : "flat";
@@ -294,7 +300,7 @@ function viewReports() {
   if (!list.length) return empty("Henüz rapor yok", "İlk günlük rapor 18:05'te, gün kapanınca hazırlanır.");
   return el("section", { class: "block" }, el("h2", { text: "Günlük ve haftalık raporlar" }),
     el("div", { class: "panel reports" }, list.map((r) => el("button", { class: "report-item", onclick: () => showReport(r.tarih) },
-      el("span", { class: "d", text: r.tarih.startsWith("hafta") ? r.tarih : dayName(r.tarih) }),
+      el("span", { class: "d", text: dayName(r.tarih) }),
       el("strong", { text: r.baslik }), el("span", { class: "muted", text: r.ozet })))));
 }
 

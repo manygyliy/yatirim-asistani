@@ -99,6 +99,16 @@ def test_state_includes_no_data_warnings(env, tmp_path):
     assert "THYAO fiyatı bayat" in texts and "sabah geç başladı" in texts
 
 
+def test_todays_report_files_include_morning_analysis(tmp_path):
+    from asistan.export import todays_report_files
+
+    for name in ("2026-11-30.md", "2026-11-30-sabah.md", "2026-11-29.md", "hafta-2026-48.md"):
+        (tmp_path / name).write_text("# x")
+    assert [p.name for p in todays_report_files(DAY, tmp_path)] == ["2026-11-30-sabah.md", "2026-11-30.md"]
+    doc = json.loads(write_report_doc("2026-11-30-sabah", tmp_path / "2026-11-30-sabah.md", out_dir=tmp_path).read_text())
+    assert doc["tarih"] == "2026-11-30-sabah"
+
+
 def test_report_doc_and_local_html_escape(tmp_path):
     md = tmp_path / "2026-11-30.md"
     md.write_text("# Rapor\n</script><b>x</b>")
