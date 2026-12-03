@@ -1,0 +1,20 @@
+{
+  "id": "20261203T200738172106-status-8bcd",
+  "tur": "status",
+  "kod": 0,
+  "sonuc": {
+    "zaman": "2026-12-03T23:07:58.336728+03:00",
+    "nakit": "8498.50",
+    "ozvarlik": "9996.25",
+    "pozisyonlar": {
+      "ETH": {
+        "miktar": "0.01872098247716040137786431032",
+        "maliyet": "80124.00000000"
+      }
+    },
+    "bekleyen": [],
+    "opus_kalan": 2,
+    "defter_saglam": true
+  },
+  "islendi": "2026-12-03T20:07:58.994872+00:00"
+}
