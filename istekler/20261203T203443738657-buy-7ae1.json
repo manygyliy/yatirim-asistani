@@ -1,0 +1,9 @@
+{
+  "id": "20261203T203443738657-buy-7ae1",
+  "tur": "buy",
+  "varlik": "ETH",
+  "tutar": "1500",
+  "gerekce": "ETH 15m ema9>ema21, 15m rsi14=56.4165, 15m macd.histogram=6.5888 pozitif; 1h rsi14=50.1692, 1h macd.histogram=318.3990 pozitif, fiyat 81450 1h.ema21 uzerinde. BTC zayif: 1h rsi14=34.9290, 1h macd.histogram=-5279.5127. Haber (cryptotimes.io, saati dogrulanamadi): BTC/ETH sert dusus, genel risk var, tutar sinirli tutuldu.",
+  "zarar_kes": "2",
+  "kar_al": "1.5"
+}
