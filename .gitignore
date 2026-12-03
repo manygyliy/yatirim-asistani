@@ -1,9 +1,8 @@
 .venv/
-veri/
+veri/*
+!veri/defter.sqlite
 __pycache__/
 .pytest_cache/
 .superpowers/
 .DS_Store
-site/durum.json
 site/yerel.html
-site/rapor-*.json

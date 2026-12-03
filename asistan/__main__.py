@@ -291,7 +291,21 @@ def cmd_verify_chain(args) -> int:
     return 0 if ok else 1
 
 
+def cmd_process_requests(args) -> int:
+    from .requests import process_requests
+
+    out({"islenen": process_requests(ROOT)})
+    return 0
+
+
+def cmd_istek(args) -> int:
+    from .istek_client import cmd_istek as run
+
+    return run(args)
+
+
 COMMANDS = {
+    "process-requests": cmd_process_requests, "istek": cmd_istek,
     "watch": cmd_watch, "quote": cmd_quote, "snapshot": cmd_snapshot, "buy": cmd_buy, "sell": cmd_sell,
     "plan-load": cmd_plan_load, "status": cmd_status, "log-run": cmd_log_run, "hourly-precheck": cmd_hourly_precheck,
     "close-day": cmd_close_day, "export": cmd_export, "verify-chain": cmd_verify_chain,
@@ -326,6 +340,12 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("export", help="site/durum.json ve bugünün raporlarını hazırlar")
     s.add_argument("--hafta", default=None, help="Haftalık rapor dosya adı (uzantısız), ör. hafta-2026-48")
     sub.add_parser("verify-chain", help="Defterin değiştirilmediğini doğrular")
+    sub.add_parser("process-requests", help="(Bekçi) istekler/ klasöründeki istekleri işler")
+    s = sub.add_parser("istek", help="(Bulut ajanı) istek gönderir ve sonucu bekler")
+    s.add_argument("tur", help="status, buy, sell, plan, log-run, close-day, precheck, snapshot, export")
+    s.add_argument("--json", default=None, help='Ek alanlar, ör. {"varlik":"BTC","tutar":"2000","gerekce":"..."}')
+    s.add_argument("--dosya", default=None, help="Plan JSON dosyası (tur=plan)")
+    s.add_argument("--bekle", default="600", help="En fazla bekleme süresi (saniye)")
     return p
 
 
