@@ -1,0 +1,33 @@
+{
+  "id": "20261203T193427458815-close-day-7e92",
+  "tur": "close-day",
+  "kod": 0,
+  "sonuc": {
+    "gun": "2026-12-03",
+    "gec_calisti": false,
+    "kapanis_islemleri": [],
+    "acik_kalan": [],
+    "bekleyen": [],
+    "denetim": {
+      "ok": 0,
+      "uyusmazlik": 0,
+      "dogrulanamadi": 0
+    },
+    "zincir_saglam": true,
+    "sonuc": {
+      "gun": "2026-12-03",
+      "baslangic": "10000.00",
+      "bitis": "10000.00",
+      "degisim_tl": "0.00",
+      "degisim_yuzde": "0.00",
+      "islem_sayisi": 0,
+      "islemler": [],
+      "isabet": {
+        "isabetli": 0,
+        "toplam": 0,
+        "oran": null
+      }
+    }
+  },
+  "islendi": "2026-12-03T19:34:39.568987+00:00"
+}
