@@ -29,6 +29,14 @@ Günün planını `ajan-notlari/plan-<BUGÜN>.json` dosyasına yaz (biçim: `aja
 - Bekçi 10 dakikada bir çalışır (zaman zaman daha geç). Tetik seviyelerini buna göre makul tut.
 - `python3 -m asistan istek plan --dosya ajan-notlari/plan-<BUGÜN>.json` çalıştır. `kod` 1 dönerse `sonuc.hatalar` listesine göre düzelt ve tekrar dene (en fazla 2 kez). Hâlâ hata varsa boş kurallı plan yükle ve nedenini özete yaz.
 
+### AKTİF DENEME GÜNÜ (yalnızca <BUGÜN> = 2026-12-04 ise geçerli)
+Kullanıcı bugün sistemin gerçekten işlem yaptığını görmek istiyor. Bu yüzden bugün "hiç kural yazmamak" seçeneği **yok**:
+- En az 1, en fazla 3 alım kuralı yaz. En az biri `tetik: "hemen"` olsun ve şu anda işlem gören bir varlıkta olsun (`islem_goruyor: true`; sabah 10:00'dan önce yükleniyorsa 10:00'da Bekçi uygular).
+- Her kural en fazla 2.000 TL. Zarar-kes en fazla %3, mümkünse bir kâr-al seviyesi de ver.
+- Seçimi gerekçeye göre yap: maliyeti en düşük (kripto, BIST) ve gündem/grafik/tarih dayanağı en güçlü olanlar. Gerekçede bunun "aktif deneme günü" olduğunu ve neden bu varlığın seçildiğini açıkça yaz.
+- Gerçek veri kuralları aynen geçerlidir: seviyeler snapshot'taki gerçek fiyatlardan, gerekçeler kaynaklı.
+- Saatlik kontroller de bugün, gerekçesi varsa pozisyonu erken kapatabilir ya da yeni bir kural ekleyebilir.
+
 ## 4. Sabah raporu
 `raporlar/<BUGÜN>-sabah.md` dosyasını sade Türkçe yaz:
 ```
