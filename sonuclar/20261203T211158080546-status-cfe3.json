@@ -1,0 +1,20 @@
+{
+  "id": "20261203T211158080546-status-cfe3",
+  "tur": "status",
+  "kod": 0,
+  "sonuc": {
+    "zaman": "2026-12-04T00:12:08.629643+03:00",
+    "nakit": "8523.21",
+    "ozvarlik": "10028.87",
+    "pozisyonlar": {
+      "ETH": {
+        "miktar": "0.01843657817109144542772861357",
+        "maliyet": "81360.00000000"
+      }
+    },
+    "bekleyen": [],
+    "opus_kalan": 2,
+    "defter_saglam": true
+  },
+  "islendi": "2026-12-03T21:12:09.538874+00:00"
+}
