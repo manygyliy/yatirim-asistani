@@ -1,0 +1,139 @@
+{
+  "id": "20261203T203323330678-snapshot-3564",
+  "tur": "snapshot",
+  "kod": 0,
+  "sonuc": {
+    "zaman": "2026-12-03T23:33:32.636200+03:00",
+    "nakit": "10024.71",
+    "ozvarlik": "10024.71",
+    "gun_basi_ozvarlik": "10000.00",
+    "pozisyonlar": [],
+    "bekleyen_emirler": [],
+    "plan": {
+      "ozet": "Bugün nakitte kalınıyor: kaynaklı bugünkü haber yok, geçmiş benzerlikler doğrulanamadı, BIST verisi dünden, işlem maliyeti beklenen hareketi yiyebilir.",
+      "kurallar": []
+    },
+    "bugun_islemler": [
+      {
+        "amount_tl": "1500",
+        "asset": "ETH",
+        "delayed": false,
+        "fee_tl": "1.50",
+        "fill_price": "80124.00000000",
+        "late": false,
+        "order_id": 77,
+        "qty": "0.01872098247716040137786431032",
+        "raw_price": "80124.00000000",
+        "reason": "ETH 1h.rsi14=42.9183, 1h.macd.histogram=256.1196 (pozitif, momentum toparlaniyor), 15m.rsi14=44.5274; BTC ise 1h.rsi14=28.7262 ve donem_degisim=-13.7948 ile sert dususte, ETH daha dengeli. Haber (saati dogrulanamadi): https://theblock.co/news/markets/2026-12-03-bitcoin-plunges-15-amid-renewed-cryptography-warnings-as-liquidations-top-2-billion-449627 ; ETH/BTC orani ETH lehine: https://cryptobriefing.com/ethereum-outperforms-bitcoin-post-quantum-upgrade/. Risk: genel dusus haberi var, kucuk tutar.",
+        "rule_id": null,
+        "side": "buy",
+        "source": "binance",
+        "source_ts": "2026-12-03T22:43:06.621843+03:00",
+        "stop_pct": "2",
+        "take_pct": "1.5"
+      },
+      {
+        "amount_tl": "1527.74",
+        "asset": "ETH",
+        "delayed": false,
+        "fee_tl": "1.53",
+        "fill_price": "81606.00000000",
+        "late": false,
+        "order_id": 80,
+        "qty": "0.01872098247716040137786431032",
+        "raw_price": "81606.00000000",
+        "reason": "Kâr-al (%1.5)",
+        "rule_id": null,
+        "side": "sell",
+        "source": "binance",
+        "source_ts": "2026-12-03T23:32:56.696136+03:00",
+        "stop_pct": null,
+        "take_pct": null
+      }
+    ],
+    "opus_kalan": 2,
+    "varliklar": {
+      "BTC": {
+        "ad": "Bitcoin",
+        "fiyat": "2662516.00000000",
+        "kaynak": "binance",
+        "kaynak_zamani": "2026-12-03T23:33:32.636200+03:00",
+        "gecikmeli": false,
+        "islem_goruyor": true,
+        "gostergeler": {
+          "15m": {
+            "mum_sayisi": 100,
+            "son_kapanis": "2662516.0000",
+            "sma20": "2688842.1000",
+            "ema9": "2660400.9450",
+            "ema21": "2675713.4735",
+            "rsi14": "46.2754",
+            "macd": {
+              "macd": "-19317.4346",
+              "sinyal": "-21216.0660",
+              "histogram": "1898.6314"
+            },
+            "donem_degisim_yuzde": "-12.3462",
+            "son_mum_zamani": "2026-12-03T23:30:00+03:00"
+          },
+          "1h": {
+            "mum_sayisi": 100,
+            "son_kapanis": "2662516.0000",
+            "sma20": "2783910.1500",
+            "ema9": "2688181.3331",
+            "ema21": "2771139.2890",
+            "rsi14": "34.9290",
+            "macd": {
+              "macd": "-89278.7383",
+              "sinyal": "-83999.2256",
+              "histogram": "-5279.5127"
+            },
+            "donem_degisim_yuzde": "-12.6278",
+            "son_mum_zamani": "2026-12-03T23:00:00+03:00"
+          }
+        }
+      },
+      "ETH": {
+        "ad": "Ethereum",
+        "fiyat": "81450.00000000",
+        "kaynak": "binance",
+        "kaynak_zamani": "2026-12-03T23:33:32.636200+03:00",
+        "gecikmeli": false,
+        "islem_goruyor": true,
+        "gostergeler": {
+          "15m": {
+            "mum_sayisi": 100,
+            "son_kapanis": "81450.0000",
+            "sma20": "81197.5500",
+            "ema9": "81014.1017",
+            "ema21": "80786.0378",
+            "rsi14": "56.4165",
+            "macd": {
+              "macd": "256.8487",
+              "sinyal": "250.2598",
+              "histogram": "6.5888"
+            },
+            "donem_degisim_yuzde": "-4.4541",
+            "son_mum_zamani": "2026-12-03T23:30:00+03:00"
+          },
+          "1h": {
+            "mum_sayisi": 100,
+            "son_kapanis": "81450.0000",
+            "sma20": "80690.7000",
+            "ema9": "80537.4926",
+            "ema21": "81040.1198",
+            "rsi14": "50.1692",
+            "macd": {
+              "macd": "-792.0484",
+              "sinyal": "-1110.4474",
+              "histogram": "318.3990"
+            },
+            "donem_degisim_yuzde": "-3.1752",
+            "son_mum_zamani": "2026-12-03T23:00:00+03:00"
+          }
+        }
+      }
+    }
+  },
+  "islendi": "2026-12-03T20:33:37.491601+00:00"
+}
