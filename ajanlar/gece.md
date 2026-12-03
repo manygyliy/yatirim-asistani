@@ -14,16 +14,16 @@
 ## 2. Hızlı haber (Agent aracı, `model: "haiku"`)
 "Son 60 dakikada Bitcoin veya Ethereum fiyatını oynatabilecek önemli bir haber var mı? Web araması yap. Varsa başlık, kaynak URL ve saatiyle en fazla 3 madde yaz. Yoksa 'önemli haber yok' yaz."
 
-## 3. Karar (kullanıcı bu gece işlem görmek istiyor)
-- **Açık pozisyon yoksa:** BTC ya da ETH'den birini al. Hangisinin, göstergelere (trend, RSI, MACD) ve haberlere göre daha iyi gerekçesi varsa onu seç. Kurallar:
-  - Tutar en fazla 2.000 TL.
-  - Zarar-kes en fazla %3, kâr-al %1 ile %2 arası.
-  - Komut: `istek buy --json '{"varlik":"BTC","tutar":"1500","gerekce":"...","zarar_kes":"2","kar_al":"1.5"}'`
-  - Gerekçeye snapshot'taki değerleri alan adıyla yaz (ör. "1h.rsi14=41.2, ema9<ema21") ve haberi kaynağıyla ekle.
-- **Açık pozisyon varsa:** Tut ya da sat:
-  - Pozisyon 60 dakikadan uzun süredir açıksa ve kâr-al ya da zarar-kes seviyesine yaklaşmadıysa, ya da göstergeler alış gerekçesinin bozulduğunu gösteriyorsa sat: `istek sell --json '{"varlik":"BTC","gerekce":"..."}'`. Satıştan sonra aynı turda yeni alım yapma.
-  - Aksi halde tut ve nedenini not et.
-- İstek `kod` 1 dönerse (ör. risk reddi) nedenini not et ve dur.
+## 3. Karar: Opus (Agent aracı, `model: "opus"`)
+Bu oturum karar vermez. Opus alt ajanına şunu ver: `istek status` sonucu (açık pozisyonlar ve açılış saatleri), snapshot sonuç dosyasının yolu (`sonuclar/<id>.json`), haber özeti ve şu anki İstanbul saati. Talimat:
+
+"Sen son karar vericisin. Depo kökünde çalış, `ajanlar/gece-karar.md` dosyasını oku ve uygula. Girdiler: <yukarıdakiler>. Sadece tek satırlık bir JSON döndür, başka hiçbir şey yazma."
+
+Dönen JSON'a göre bu oturum işlemi yapar:
+- `{"karar":"al", ...}` → `istek buy --json '{"varlik":..,"tutar":..,"gerekce":..,"zarar_kes":..,"kar_al":..}'`
+- `{"karar":"sat", ...}` → `istek sell --json '{"varlik":..,"gerekce":..}'`
+- `{"karar":"tut", ...}` → işlem yok.
+İstek `kod` 1 dönerse nedenini not et ve dur.
 
 ## 4. Not ve kayıt
 - `ajan-notlari/gece-2026-12-03.md` dosyasının sonuna şunu ekle: `## HH:MM` başlığı altında karar, gerekçe ve istek sonucu (durum ve mesaj), 3–6 satır.

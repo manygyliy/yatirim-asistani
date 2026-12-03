@@ -1,4 +1,6 @@
-# Sabah analizi ve günün planı (Yönetici, bulut)
+# Sabah analizi ve günün planı (bulut)
+
+**Model dağılımı:** Bu oturum (Haiku) sadece mekanik işleri yapar: istekler, dosyalar, ajanları başlatma, kayıt ve site. Araştırma alt modellerde (Sonnet/Haiku), **son karar Opus alt ajanındadır**. Bu oturum plan ya da rapor içeriğini kendisi yazmaz.
 
 Önce `ajanlar/ortak.md` dosyasını oku ve uygula. `<BUGÜN>` = İstanbul tarihi.
 
@@ -13,43 +15,16 @@
 - Bütün dosyayı okuma. Genel görünüm için `istek status` yeterli.
 
 ## 2. Ajanlar (Agent aracı)
-- **Paralel çalıştır:** Gündem ajanı (`model: "sonnet"`, talimat: "Depo kökünde çalış. `ajanlar/gundem.md` dosyasını oku ve uygula. BUGÜN=<BUGÜN>.") ve grafik ajanı (`model: "sonnet"`, talimat: "Depo kökünde çalış. `ajanlar/grafik.md` dosyasını oku ve uygula. BUGÜN=<BUGÜN>.").
+- **Paralel çalıştır:** Gündem ajanı (`model: "sonnet"`, talimat: "Depo kökünde çalış. `ajanlar/gundem.md` dosyasını oku ve uygula. BUGÜN=<BUGÜN>.") ve grafik ajanı (`model: "haiku"`, talimat: "Depo kökünde çalış. `ajanlar/grafik.md` dosyasını oku ve uygula. BUGÜN=<BUGÜN>.").
 - **Gündem bitince:** Tarihçi ajan (`model: "sonnet"`, talimat: "Depo kökünde çalış. `ajanlar/tarihci.md` dosyasını oku ve uygula. BUGÜN=<BUGÜN>.").
 - Bir ajan başarısız olursa "bu bölüm alınamadı" yaz ve diğerleriyle devam et.
 
-## 3. Karar (bu oturum = Yönetici)
-`ajan-notlari/<BUGÜN>-*.md` dosyalarını oku. Gerekirse snapshot dosyasında belirli alanlara bak (`grep` ya da `python3 -c` ile).
+## 3. Karar: Yönetici (Agent aracı, `model: "opus"`)
+Yönetici alt ajanına şu talimatı ver (BUGÜN'ü doldur):
 
-Günün planını `ajan-notlari/plan-<BUGÜN>.json` dosyasına yaz (biçim: `ajanlar/plan-ornegi.json`):
-- En fazla 5 kural. **Hiç kural yazmamak geçerli bir karardır.**
-- `alti`/`ustu` seviyeleri snapshot'taki **gerçek** fiyata göre belirlenir. Gerekçede o fiyatı alan adıyla an.
-- Her alım kuralının gerekçesi: (a) gündem maddesi ve kaynağı, (b) varsa tarihçinin geçmiş örneği, (c) grafik göstergesi. Eksik olanı açıkça yaz.
-- Maliyetleri hesaba kat. BIST verisi gecikmeli olabilir, BIST'te 17:30'dan sonra alım yapılamaz.
-- Zarar-kes en fazla %3, tek kural en fazla 4.000 TL.
-- Bekçi 10 dakikada bir çalışır (zaman zaman daha geç). Tetik seviyelerini buna göre makul tut.
-- `python3 -m asistan istek plan --dosya ajan-notlari/plan-<BUGÜN>.json` çalıştır. `kod` 1 dönerse `sonuc.hatalar` listesine göre düzelt ve tekrar dene (en fazla 2 kez). Hâlâ hata varsa boş kurallı plan yükle ve nedenini özete yaz.
+"Sen Yatırım Asistanı'nın yöneticisisin, son kararı sen verirsin. Depo kökünde çalış. Önce `ajanlar/ortak.md` ve `ajanlar/yonetici-karar.md` dosyalarını oku. BUGÜN=<BUGÜN>. Girdiler: `ajan-notlari/<BUGÜN>-gundem.md`, `ajan-notlari/<BUGÜN>-grafik.md`, `ajan-notlari/<BUGÜN>-tarihci.md`. Rakam gerekirse sadece `ajan-notlari/snapshot-<BUGÜN>-sabah.json` dosyasında `grep` ile belirli alanlara bak. Çıktıların: (1) `ajan-notlari/plan-<BUGÜN>.json`, (2) `raporlar/<BUGÜN>-sabah.md`. İstek gönderme, git kullanma. Bitince 3 satır özet döndür."
 
-### AKTİF DENEME GÜNÜ (yalnızca <BUGÜN> = 2026-12-04 ise geçerli)
-Kullanıcı bugün sistemin gerçekten işlem yaptığını görmek istiyor. Bu yüzden bugün "hiç kural yazmamak" seçeneği **yok**:
-- En az 1, en fazla 3 alım kuralı yaz. En az biri `tetik: "hemen"` olsun ve şu anda işlem gören bir varlıkta olsun (`islem_goruyor: true`; sabah 10:00'dan önce yükleniyorsa 10:00'da Bekçi uygular).
-- Her kural en fazla 2.000 TL. Zarar-kes en fazla %3, mümkünse bir kâr-al seviyesi de ver.
-- Seçimi gerekçeye göre yap: maliyeti en düşük (kripto, BIST) ve gündem/grafik/tarih dayanağı en güçlü olanlar. Gerekçede bunun "aktif deneme günü" olduğunu ve neden bu varlığın seçildiğini açıkça yaz.
-- Gerçek veri kuralları aynen geçerlidir: seviyeler snapshot'taki gerçek fiyatlardan, gerekçeler kaynaklı.
-- Saatlik kontroller de bugün, gerekçesi varsa pozisyonu erken kapatabilir ya da yeni bir kural ekleyebilir.
-
-## 4. Sabah raporu
-`raporlar/<BUGÜN>-sabah.md` dosyasını sade Türkçe yaz:
-```
-# Sabah analizi — <gün adı, tarih>
-<2-3 cümle genel görüş.>
-## Gündem
-## Geçmişte benzer durumlar
-## Grafikler ne diyor
-## Bugünün planı
-## Riskler ve planı bozabilecek gelişmeler
----
-Bu sanal bir denemedir, yatırım tavsiyesi değildir.
-```
+Sonra bu oturum planı yükler: `python3 -m asistan istek plan --dosya ajan-notlari/plan-<BUGÜN>.json`. `kod` 1 dönerse `sonuc.hatalar` listesini Yönetici alt ajanına geri ver ("Şu hatalara göre planı düzelt: ..."), düzeltilmiş planı tekrar yükle (en fazla 2 kez). Hâlâ hata varsa boş kurallı bir plan yükle ve nedeni raporun sonuna ekle.
 
 ## 5. Kaydet ve site
 `ortak.md`'deki "Kaydetme" adımını uygula, sonra `ajanlar/site-guncelle.md` adımlarını uygula.
