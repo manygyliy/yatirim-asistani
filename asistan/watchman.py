@@ -27,6 +27,21 @@ def _note_no_data(ledger: Ledger, asset: str, reason: str, now: datetime, rule_i
     ledger.append("no_data", {"asset": asset, "rule_id": rule_id, "message": reason}, now)
 
 
+def _stops(ledger: Ledger, cfg: Config, now: datetime, quote_fn, did, only: set[str]) -> None:
+    for a, p in ledger.positions().items():
+        if a not in only:
+            continue
+        try:
+            price = quote_fn(a, cfg, now).price
+        except NoData as e:
+            _note_no_data(ledger, a, e.reason, now, None)
+            continue
+        if price <= p.avg_cost * (1 - p.stop_pct / 100):
+            did([place_order(ledger, cfg, a, "sell", None, f"Zarar-kes (%{p.stop_pct})", now, quote_fn=quote_fn)])
+        elif p.take_pct is not None and price >= p.avg_cost * (1 + p.take_pct / 100):
+            did([place_order(ledger, cfg, a, "sell", None, f"Kâr-al (%{p.take_pct})", now, quote_fn=quote_fn)])
+
+
 def _price_or_none(asset: str, cfg: Config, now: datetime, quote_fn):
     try:
         return quote_fn(asset, cfg, now).price
@@ -37,12 +52,30 @@ def _price_or_none(asset: str, cfg: Config, now: datetime, quote_fn):
 def run_once(ledger: Ledger, cfg: Config, now: datetime, quote_fn=get_quote, candle_fn=candle_after) -> list[str]:
     now = now.astimezone(clock.TZ)
     today = now.date()
-    if now.time() < cfg.times.watch_from:
-        return []
     actions: list[str] = []
 
     def did(results):
         actions.extend(r.message for r in results)
+
+    # 0) Özel (gece) seans: o seansta açılan pozisyonlar gece boyunca izlenir, seans sonunda kapanır.
+    sp = cfg.special
+    session_pos: set[str] = set()
+    if sp is not None:
+        session_pos = {a for a, p in ledger.positions().items()
+                       if a in sp.assets and sp.start <= p.opened_ts.astimezone(clock.TZ) < sp.end}
+        pend = {o.data["asset"] for o in ledger.pending_orders()}
+        if session_pos and now >= sp.end:
+            todo = [a for a in session_pos if a not in pend]
+            if todo:
+                late = now > sp.end + LATE_AFTER
+                did([place_order(ledger, cfg, a, "sell", None, "Gece seansı sonu kapanışı", now, late=late, quote_fn=quote_fn)
+                     for a in todo])
+        elif session_pos and sp.active(now):
+            _stops(ledger, cfg, now, quote_fn, did, only=session_pos - pend)
+        if sp.active(now):
+            return actions
+    if now.time() < cfg.times.watch_from:
+        return actions
 
     def leftovers():
         """Önceki günlerden kalan pozisyonlar ve emirler."""
@@ -84,18 +117,7 @@ def run_once(ledger: Ledger, cfg: Config, now: datetime, quote_fn=get_quote, can
 
     # 4) Zarar-kes / kâr-al
     pending_assets = {o.data["asset"] for o in ledger.pending_orders()}
-    for a, p in ledger.positions().items():
-        if a in pending_assets:
-            continue
-        try:
-            price = quote_fn(a, cfg, now).price
-        except NoData as e:
-            _note_no_data(ledger, a, e.reason, now, None)
-            continue
-        if price <= p.avg_cost * (1 - p.stop_pct / 100):
-            did([place_order(ledger, cfg, a, "sell", None, f"Zarar-kes (%{p.stop_pct})", now, quote_fn=quote_fn)])
-        elif p.take_pct is not None and price >= p.avg_cost * (1 + p.take_pct / 100):
-            did([place_order(ledger, cfg, a, "sell", None, f"Kâr-al (%{p.take_pct})", now, quote_fn=quote_fn)])
+    _stops(ledger, cfg, now, quote_fn, did, only=set(ledger.positions()) - pending_assets)
 
     # 5) Planın kuralları
     plan = active_plan(ledger, today)

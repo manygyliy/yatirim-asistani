@@ -339,5 +339,14 @@
       "fark": "0",
       "varsayim": true
     }
+  },
+  "ozel_seans": {
+    "_not": "Kullanıcı isteğiyle tek gecelik kripto seansı (3-4 Aralık 2026). Bitince silinebilir.",
+    "baslangic": "2026-12-03T22:30:00+03:00",
+    "bitis": "2026-12-04T09:30:00+03:00",
+    "varliklar": [
+      "BTC",
+      "ETH"
+    ]
   }
 }

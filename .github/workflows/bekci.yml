@@ -4,6 +4,8 @@ on:
   schedule:
     - cron: "*/10 6-15 * * 1-5"   # hafta içi 09:00–18:50 (İstanbul), 10 dakikada bir
     - cron: "0 8-15 * * 0,6"      # hafta sonu saatte bir (sadece kaçırılmış kripto kapanışları)
+    - cron: "*/10 19-23 3 12 *"   # 3-4 Aralık gece kripto seansı (tek seferlik)
+    - cron: "*/10 0-6 4 12 *"
   push:
     branches: [main]
     paths: ["istekler/*.json"]

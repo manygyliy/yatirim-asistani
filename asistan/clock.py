@@ -37,6 +37,9 @@ def last_order_time(asset: AssetCfg, d: date, cfg: Config) -> time:
 def asset_tradable(asset: AssetCfg, at: datetime, cfg: Config) -> bool:
     """Bu varlıkta şu an sanal işlem yapılabilir mi?"""
     at = at.astimezone(TZ)
+    sp = cfg.special
+    if sp is not None and asset.id in sp.assets and sp.active(at):
+        return True
     d = at.date()
     if not is_weekday(d):
         return False

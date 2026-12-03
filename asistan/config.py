@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from datetime import date, time
+from datetime import date, datetime, time
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
@@ -45,6 +45,17 @@ class TimesCfg:
 
 
 @dataclass(frozen=True)
+class SpecialSession:
+    """Normal saatler dışında, belirli varlıklarda geçici işlem penceresi (ör. gece kripto seansı)."""
+    start: datetime
+    end: datetime
+    assets: frozenset[str]
+
+    def active(self, at: datetime) -> bool:
+        return self.start <= at < self.end
+
+
+@dataclass(frozen=True)
 class Config:
     start_cash: Decimal
     site_url: str | None
@@ -54,6 +65,7 @@ class Config:
     times: TimesCfg
     holidays: frozenset[date]
     half_days: frozenset[date]
+    special: SpecialSession | None = None
 
 
 def _t(s: str) -> time:
@@ -100,4 +112,8 @@ def load_config(path: Path | None = None) -> Config:
         ),
         holidays=frozenset(date.fromisoformat(d) for d in raw["tatiller"]),
         half_days=frozenset(date.fromisoformat(d) for d in raw["yarim_gunler"]),
+        special=(SpecialSession(datetime.fromisoformat(raw["ozel_seans"]["baslangic"]),
+                                datetime.fromisoformat(raw["ozel_seans"]["bitis"]),
+                                frozenset(raw["ozel_seans"]["varliklar"]))
+                 if raw.get("ozel_seans") else None),
     )

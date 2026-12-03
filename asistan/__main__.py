@@ -68,7 +68,7 @@ def _quote(asset, cfg, now):
     return prices.get_quote(asset, cfg, now)
 
 
-RUN_KINDS = ("sabah", "saatlik", "opus_extra", "aksam", "haftalik", "kacirildi", "limit")
+RUN_KINDS = ("sabah", "saatlik", "gece", "opus_extra", "aksam", "haftalik", "kacirildi", "limit")
 CORE = ("BTC", "ETH", "ALTIN", "USD")
 MOVE_PCT = Decimal("1.5")
 NEAR_STOP_PCT = Decimal("1")
