@@ -1,0 +1,30 @@
+name: Kaynak doğrulama
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  dogrula:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -q pytest
+      - name: Testler
+        run: python -m pytest -q
+      - name: Canlı kaynak testleri
+        run: python -m pytest -q -m live
+      - name: Canlı fiyatlar
+        run: |
+          python - <<'PY'
+          from asistan.config import load_config
+          from asistan import prices, clock
+          cfg = load_config(); n = clock.now()
+          for a in ["BTC", "ETH", "USD", "ALTIN", "THYAO"]:
+              try:
+                  q = prices.get_quote(a, cfg, n); print(a, q.price, q.source, q.source_ts.isoformat())
+              except Exception as e:
+                  print(a, "VERİ YOK:", e)
+          PY
