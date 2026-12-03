@@ -1,0 +1,9 @@
+{
+  "id": "20261203T194254626059-buy-7dee",
+  "tur": "buy",
+  "varlik": "ETH",
+  "tutar": "1500",
+  "gerekce": "ETH 1h.rsi14=42.9183, 1h.macd.histogram=256.1196 (pozitif, momentum toparlaniyor), 15m.rsi14=44.5274; BTC ise 1h.rsi14=28.7262 ve donem_degisim=-13.7948 ile sert dususte, ETH daha dengeli. Haber (saati dogrulanamadi): https://theblock.co/news/markets/2026-12-03-bitcoin-plunges-15-amid-renewed-cryptography-warnings-as-liquidations-top-2-billion-449627 ; ETH/BTC orani ETH lehine: https://cryptobriefing.com/ethereum-outperforms-bitcoin-post-quantum-upgrade/. Risk: genel dusus haberi var, kucuk tutar.",
+  "zarar_kes": "2",
+  "kar_al": "1.5"
+}
