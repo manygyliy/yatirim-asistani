@@ -1,0 +1,109 @@
+{
+  "id": "20261203T211215795646-snapshot-bb14",
+  "tur": "snapshot",
+  "kod": 0,
+  "sonuc": {
+    "zaman": "2026-12-04T00:12:27.808240+03:00",
+    "nakit": "8523.21",
+    "ozvarlik": "10029.48",
+    "gun_basi_ozvarlik": null,
+    "pozisyonlar": [
+      {
+        "varlik": "ETH",
+        "miktar": "0.01843657817109144542772861357",
+        "maliyet": "81360.00000000",
+        "zarar_kes_yuzde": "2",
+        "kar_al_yuzde": "1.5",
+        "guncel_fiyat": "81700.00000000",
+        "degisim_yuzde": "0.4179"
+      }
+    ],
+    "bekleyen_emirler": [],
+    "plan": null,
+    "bugun_islemler": [],
+    "opus_kalan": 2,
+    "varliklar": {
+      "BTC": {
+        "ad": "Bitcoin",
+        "fiyat": "2651015.00000000",
+        "kaynak": "binance",
+        "kaynak_zamani": "2026-12-04T00:12:27.808240+03:00",
+        "gecikmeli": false,
+        "islem_goruyor": true,
+        "gostergeler": {
+          "15m": {
+            "mum_sayisi": 100,
+            "son_kapanis": "2651015.0000",
+            "sma20": "2676857.6000",
+            "ema9": "2657752.1488",
+            "ema21": "2671614.8198",
+            "rsi14": "45.4326",
+            "macd": {
+              "macd": "-18009.2546",
+              "sinyal": "-20343.2337",
+              "histogram": "2333.9791"
+            },
+            "donem_degisim_yuzde": "-12.6646",
+            "son_mum_zamani": "2026-12-04T00:00:00+03:00"
+          },
+          "1h": {
+            "mum_sayisi": 100,
+            "son_kapanis": "2651015.0000",
+            "sma20": "2765764.0500",
+            "ema9": "2682310.3065",
+            "ema21": "2761026.5346",
+            "rsi14": "34.6169",
+            "macd": {
+              "macd": "-86753.7300",
+              "sinyal": "-84434.2135",
+              "histogram": "-2319.5165"
+            },
+            "donem_degisim_yuzde": "-13.8208",
+            "son_mum_zamani": "2026-12-04T00:00:00+03:00"
+          }
+        }
+      },
+      "ETH": {
+        "ad": "Ethereum",
+        "fiyat": "81700.00000000",
+        "kaynak": "binance",
+        "kaynak_zamani": "2026-12-04T00:12:27.808240+03:00",
+        "gecikmeli": false,
+        "islem_goruyor": true,
+        "gostergeler": {
+          "15m": {
+            "mum_sayisi": 100,
+            "son_kapanis": "81700.0000",
+            "sma20": "81193.0500",
+            "ema9": "81333.6651",
+            "ema21": "80982.5936",
+            "rsi14": "57.0203",
+            "macd": {
+              "macd": "353.4115",
+              "sinyal": "284.9493",
+              "histogram": "68.4622"
+            },
+            "donem_degisim_yuzde": "-4.1080",
+            "son_mum_zamani": "2026-12-04T00:00:00+03:00"
+          },
+          "1h": {
+            "mum_sayisi": 100,
+            "son_kapanis": "81700.0000",
+            "sma20": "80573.5000",
+            "ema9": "80876.2341",
+            "ema21": "81155.0117",
+            "rsi14": "51.0080",
+            "macd": {
+              "macd": "-601.9010",
+              "sinyal": "-1000.4931",
+              "histogram": "398.5921"
+            },
+            "donem_degisim_yuzde": "-3.7056",
+            "son_mum_zamani": "2026-12-04T00:00:00+03:00"
+          }
+        }
+      }
+    }
+  },
+  "islendi": "2026-12-03T21:12:33.282600+00:00"
+}
