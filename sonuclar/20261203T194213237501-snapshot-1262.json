@@ -1,0 +1,102 @@
+{
+  "id": "20261203T194213237501-snapshot-1262",
+  "tur": "snapshot",
+  "kod": 0,
+  "sonuc": {
+    "zaman": "2026-12-03T22:42:22.920726+03:00",
+    "nakit": "10000",
+    "ozvarlik": "10000.00",
+    "gun_basi_ozvarlik": "10000.00",
+    "pozisyonlar": [],
+    "bekleyen_emirler": [],
+    "plan": {
+      "ozet": "Bugün nakitte kalınıyor: kaynaklı bugünkü haber yok, geçmiş benzerlikler doğrulanamadı, BIST verisi dünden, işlem maliyeti beklenen hareketi yiyebilir.",
+      "kurallar": []
+    },
+    "bugun_islemler": [],
+    "opus_kalan": 2,
+    "varliklar": {
+      "BTC": {
+        "ad": "Bitcoin",
+        "fiyat": "2629408.00000000",
+        "kaynak": "binance",
+        "kaynak_zamani": "2026-12-03T22:42:22.920726+03:00",
+        "gecikmeli": false,
+        "islem_goruyor": true,
+        "gostergeler": {
+          "15m": {
+            "mum_sayisi": 100,
+            "son_kapanis": "2628318.0000",
+            "sma20": "2700609.4000",
+            "ema9": "2650967.7164",
+            "ema21": "2680169.6530",
+            "rsi14": "34.7217",
+            "macd": {
+              "macd": "-28270.7879",
+              "sinyal": "-19819.5579",
+              "histogram": "-8451.2300"
+            },
+            "donem_degisim_yuzde": "-12.9189",
+            "son_mum_zamani": "2026-12-03T22:30:00+03:00"
+          },
+          "1h": {
+            "mum_sayisi": 100,
+            "son_kapanis": "2628318.0000",
+            "sma20": "2802111.9000",
+            "ema9": "2697723.0663",
+            "ema21": "2783421.4708",
+            "rsi14": "28.7262",
+            "macd": {
+              "macd": "-90361.7316",
+              "sinyal": "-82419.9784",
+              "histogram": "-7941.7532"
+            },
+            "donem_degisim_yuzde": "-13.7948",
+            "son_mum_zamani": "2026-12-03T22:00:00+03:00"
+          }
+        }
+      },
+      "ETH": {
+        "ad": "Ethereum",
+        "fiyat": "80035.00000000",
+        "kaynak": "binance",
+        "kaynak_zamani": "2026-12-03T22:42:22.920726+03:00",
+        "gecikmeli": false,
+        "islem_goruyor": true,
+        "gostergeler": {
+          "15m": {
+            "mum_sayisi": 100,
+            "son_kapanis": "80035.0000",
+            "sma20": "81115.5000",
+            "ema9": "80459.0388",
+            "ema21": "80520.8426",
+            "rsi14": "44.5274",
+            "macd": {
+              "macd": "86.3673",
+              "sinyal": "329.2560",
+              "histogram": "-242.8887"
+            },
+            "donem_degisim_yuzde": "-5.3826",
+            "son_mum_zamani": "2026-12-03T22:30:00+03:00"
+          },
+          "1h": {
+            "mum_sayisi": 100,
+            "son_kapanis": "80035.0000",
+            "sma20": "80840.7500",
+            "ema9": "80346.7657",
+            "ema21": "81016.1067",
+            "rsi14": "42.9183",
+            "macd": {
+              "macd": "-930.7621",
+              "sinyal": "-1186.8817",
+              "histogram": "256.1196"
+            },
+            "donem_degisim_yuzde": "-5.2526",
+            "son_mum_zamani": "2026-12-03T22:00:00+03:00"
+          }
+        }
+      }
+    }
+  },
+  "islendi": "2026-12-03T19:42:27.663192+00:00"
+}
