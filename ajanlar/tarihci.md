@@ -5,7 +5,7 @@
 **Görev:** Bugünün gündeminin geçmişte benzerleri var mı, o zaman piyasa nasıl tepki verdi?
 
 Girdiler:
-- `veri/ajan/<BUGÜN>-gundem.md` (bugünün gündemi)
+- `ajan-notlari/<BUGÜN>-gundem.md` (bugünün gündemi)
 - `hafiza/olaylar.md` (sistemin kendi biriktirdiği olay → tepki kayıtları; rakamları gerçek defterden gelir, önce buna bak)
 - Web araması (geçmiş olaylar için)
 
@@ -15,4 +15,4 @@ Gündemdeki en önemli 3-5 tema için şunları yaz:
 - **Güven:** yüksek, orta ya da düşük, ve nedeni.
 - Bulamadıysan "benzer olay bulunamadı" ya da "tepki doğrulanamadı" yaz. Tahmini bir tepkiyi gerçekleşmiş gibi yazma.
 
-Çıktı: `veri/ajan/<BUGÜN>-tarihci.md` dosyasına yaz. Ana oturuma 10 satırlık bir özet döndür.
+Çıktı: `ajan-notlari/<BUGÜN>-tarihci.md` dosyasına yaz. Ana oturuma 10 satırlık bir özet döndür.

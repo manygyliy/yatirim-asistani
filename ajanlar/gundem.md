@@ -10,7 +10,7 @@ Bakılacaklar:
 - **Kripto:** ETF giriş-çıkışları, düzenlemeler, büyük borsa ve proje haberleri, sert hareketlerin nedenleri.
 - **Altın:** Merkez bankası alımları, reel faiz, güvenli liman talebi.
 
-Çıktı: `veri/ajan/<BUGÜN>-gundem.md` dosyasına yaz. Ana oturuma sadece 10 satırlık bir özet döndür.
+Çıktı: `ajan-notlari/<BUGÜN>-gundem.md` dosyasına yaz. Ana oturuma sadece 10 satırlık bir özet döndür.
 
 Dosya biçimi:
 

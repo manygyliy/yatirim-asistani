@@ -1,51 +1,29 @@
-# Akşam kapanışı ve günlük rapor
+# Akşam kapanışı ve günlük rapor (bulut)
 
-Önce `ajanlar/ortak.md` dosyasını oku. Proje klasöründe çalış. `<BUGÜN>` = bugünün tarihi.
+Önce `ajanlar/ortak.md` dosyasını oku. `<BUGÜN>` = İstanbul tarihi.
 
 ## 0. Kontrol
-Hafta sonuysa dur. Saat kaç olursa olsun devam et (geç kapanışları program zaten işaretler).
+Hafta sonuysa dur. İstanbul saati 18:00'den önceyse 18:05'i bekleme, dur (kapanış Bekçi tarafından zaten yapılır, rapor bir sonraki çalışmada yazılır).
 
 ## 1. Kapanış ve denetim
-- `log-run aksam`
-- `.venv/bin/python -m asistan close-day > veri/kapanis-<BUGÜN>.json`
+- `istek log-run` (tur_adi: aksam).
+- `python3 -m asistan istek close-day`. Sonucun `sonuc` alanını `ajan-notlari/kapanis-<BUGÜN>.json` dosyasına kaydet. Sonuçtaki `gun` alanı raporun tarihidir.
 
 ## 2. Rapor (Agent aracı, `model: "sonnet"`)
-Talimat:
-
-"`ajanlar/ortak.md` dosyasını oku. Proje: `/Users/standout/Desktop/Yatırım Asistanı`. BUGÜN=<BUGÜN>. Şunları oku: `veri/kapanis-<BUGÜN>.json` (günün gerçek sonuçları), `raporlar/<BUGÜN>-sabah.md` (sabahki plan ve gerekçeler), varsa `veri/ajan/<BUGÜN>-gundem.md`.
-
-İki iş yap:
+Talimat: "Depo kökünde çalış. `ajanlar/ortak.md` dosyasını oku. BUGÜN=<BUGÜN>. Şunları oku: `ajan-notlari/kapanis-<BUGÜN>.json` (günün gerçek sonuçları), varsa `raporlar/<BUGÜN>-sabah.md` ve `ajan-notlari/<BUGÜN>-gundem.md`.
 
 A) `raporlar/<BUGÜN>.md` dosyasını sade Türkçe yaz:
-
 ```
 # Gün sonu — <gün adı, tarih>
-
-<İlk paragraf tek cümle: '10.000 TL ile başlayan sanal portföy bugün X TL'den Y TL'ye geldi (+/-%Z).' Rakamlar kapanış dosyasından.>
-
+<Tek cümle: '10.000 TL ile başlayan sanal portföy bugün X TL'den Y TL'ye geldi (+/-%Z).' Rakamlar kapanış dosyasından.>
 ## Bugün ne yaptım
-(Her işlem: saat, varlık, alış/satış fiyatı, net sonuç TL ve %, neden açılıp neden kapandığı.)
 ## Tutan ve tutmayan tahminler
-(Sabahki her kural için: tetiklendi mi, beklenen oldu mu, olmadıysa muhtemel nedeni.)
 ## Denetim
-(denetim özeti: kaç işlem doğrulandı, uyuşmazlık veya doğrulanamayan var mı, defter sağlam mı.)
 ## Yarın için not
-(1-3 madde.)
 ---
 Bu sanal bir denemedir, yatırım tavsiyesi değildir.
 ```
+B) `hafiza/olaylar.md` dosyasının **sonuna** bugünün 1–4 önemli olayını ekle (başlık `## <BUGÜN> — <olay>`, sonra Kaynak, Gözlenen tepki ve Not satırları). Rakamı kaynakta olmayan bir tepkiyi yazma. Ana oturuma 5 satır özet döndür."
 
-B) `hafiza/olaylar.md` dosyasının **sonuna** bugünün 1-4 önemli olayını ekle:
-
-```
-## <BUGÜN> — <olay başlığı>
-- Kaynak: <URL>
-- Gözlenen tepki: <varlık>: <değişim, sadece kapanış dosyası ya da gündem dosyasındaki kaynaklı rakamlar>
-- Not: <bir cümle>
-```
-
-Rakamı kaynakta olmayan bir tepkiyi yazma. Ana oturuma 5 satırlık özet döndür."
-
-## 3. Site ve bildirim
-- `ajanlar/site-guncelle.md` adımlarını uygula.
-- `PushNotification` aracıyla bildirim gönder (araç ertelenmişse önce ToolSearch ile yükle). Metin: "Günün raporu hazır: 10.000 TL → <kapanış özvarlığı> TL (<değişim %>)". Rakamlar kapanış dosyasından gelir.
+## 3. Kaydet ve site
+`ortak.md`'deki "Kaydetme" adımını uygula, sonra `ajanlar/site-guncelle.md` adımlarını uygula.

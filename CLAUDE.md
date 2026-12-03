@@ -17,5 +17,6 @@ Gerçek piyasa verisiyle sanal 10.000 TL üzerinden gün içi al-sat yapan bir d
 - `raporlar/`: Günlük raporlar (`YYYY-MM-DD.md`, `YYYY-MM-DD-sabah.md`) ve haftalık raporlar (`hafta-YYYY-WW.md`).
 - `hafiza/olaylar.md`: Olay hafızası.
 - `site/index.html`: claude.ai sayfası (https://claude.ai/artifact/R4yP35yCYaBHy1DzeX4UPp). Veriyi `durum/guncel` ve `raporlar/<anahtar>` veritabanı belgelerinden okur.
-- Bekçi: macOS launchd ile her 5 dakikada `asistan watch` çalıştırır (`scripts/bekci-kur.sh`, `scripts/bekci-kaldir.sh`).
+- **Bulutta çalışır** (3 Aralık 2026'dan beri): Depo `manygyliy/yatirim-asistani`. Bekçi GitHub Actions'ta (`.github/workflows/bekci.yml`, hafta içi 10 dakikada bir) ve deftere yazan tek parçadır. Ajanlar Claude bulut zamanlanmış görevleridir; deftere `python3 -m asistan istek ...` ile istek bırakırlar (`asistan/requests.py`). Mac'teki eski launchd Bekçisi ve yerel görevler kapatıldı.
+- Yerelde değişiklik yapmadan önce `git pull`, sonra `git push`. Defter (`veri/defter.sqlite`) depodadır; yerelde ona yazan komut çalıştırma.
 - Tasarım: `docs/2026-11-27-yatirim-asistani-tasarim.md`. Veri kaynakları: `docs/dogrulama.md`.
