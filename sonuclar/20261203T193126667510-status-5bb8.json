@@ -1,0 +1,15 @@
+{
+  "id": "20261203T193126667510-status-5bb8",
+  "tur": "status",
+  "kod": 0,
+  "sonuc": {
+    "zaman": "2026-12-03T22:31:37.922288+03:00",
+    "nakit": "10000",
+    "ozvarlik": "10000.00",
+    "pozisyonlar": {},
+    "bekleyen": [],
+    "opus_kalan": 2,
+    "defter_saglam": true
+  },
+  "islendi": "2026-12-03T19:31:37.924652+00:00"
+}
