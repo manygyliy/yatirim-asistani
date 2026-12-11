@@ -1,0 +1,11 @@
+{
+  "id": "20261211T071247066687-export-2706",
+  "tur": "export",
+  "kod": 0,
+  "sonuc": {
+    "durum": "/home/runner/work/yatirim-asistani/yatirim-asistani/site/durum.json",
+    "rapor:2026-12-11-sabah": "/home/runner/work/yatirim-asistani/yatirim-asistani/site/rapor-2026-12-11-sabah.json",
+    "yerel_html": "/home/runner/work/yatirim-asistani/yatirim-asistani/site/yerel.html"
+  },
+  "islendi": "2026-12-11T07:12:57.326730+00:00"
+}
