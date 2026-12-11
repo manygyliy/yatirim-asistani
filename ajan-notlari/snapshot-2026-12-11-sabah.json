@@ -1,0 +1,1333 @@
+{
+ "zaman": "2026-12-11T10:04:13.179628+03:00",
+ "nakit": "9886.62",
+ "ozvarlik": "9886.62",
+ "gun_basi_ozvarlik": "9886.62",
+ "pozisyonlar": [],
+ "bekleyen_emirler": [],
+ "plan": null,
+ "bugun_islemler": [
+  {
+   "amount_tl": "1364.77",
+   "asset": "ETH",
+   "delayed": false,
+   "fee_tl": "1.36",
+   "fill_price": "74025.00000000",
+   "late": true,
+   "order_id": 90,
+   "qty": "0.01843657817109144542772861357",
+   "raw_price": "74025.00000000",
+   "reason": "Gece seansı sonu kapanışı",
+   "rule_id": null,
+   "side": "sell",
+   "source": "binance",
+   "source_ts": "2026-12-11T10:03:32.909127+03:00",
+   "stop_pct": null,
+   "take_pct": null
+  }
+ ],
+ "opus_kalan": 2,
+ "varliklar": {
+  "BTC": {
+   "ad": "Bitcoin",
+   "fiyat": "2393896.00000000",
+   "kaynak": "binance",
+   "kaynak_zamani": "2026-12-11T10:04:13.179628+03:00",
+   "gecikmeli": false,
+   "islem_goruyor": true,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "2393895.0000",
+     "sma20": "2389083.1000",
+     "ema9": "2389078.2836",
+     "ema21": "2391863.0332",
+     "rsi14": "49.7100",
+     "macd": {
+      "macd": "-4633.5960",
+      "sinyal": "-6490.0914",
+      "histogram": "1856.4954"
+     },
+     "donem_degisim_yuzde": "-3.7214",
+     "son_mum_zamani": "2026-12-11T10:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "2393895.0000",
+     "sma20": "2413928.2000",
+     "ema9": "2396186.2926",
+     "ema21": "2416384.5764",
+     "rsi14": "38.3924",
+     "macd": {
+      "macd": "-22576.6953",
+      "sinyal": "-22650.1988",
+      "histogram": "73.5035"
+     },
+     "donem_degisim_yuzde": "-1.3713",
+     "son_mum_zamani": "2026-12-11T10:00:00+03:00"
+    }
+   }
+  },
+  "ETH": {
+   "ad": "Ethereum",
+   "fiyat": "74026.00000000",
+   "kaynak": "binance",
+   "kaynak_zamani": "2026-12-11T10:04:13.179628+03:00",
+   "gecikmeli": false,
+   "islem_goruyor": true,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "74026.0000",
+     "sma20": "74100.6500",
+     "ema9": "73996.3957",
+     "ema21": "74100.5999",
+     "rsi14": "47.0283",
+     "macd": {
+      "macd": "-127.2411",
+      "sinyal": "-136.7661",
+      "histogram": "9.5250"
+     },
+     "donem_degisim_yuzde": "-2.2991",
+     "son_mum_zamani": "2026-12-11T10:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "74026.0000",
+     "sma20": "74535.4000",
+     "ema9": "74166.1283",
+     "ema21": "74493.7146",
+     "rsi14": "43.1896",
+     "macd": {
+      "macd": "-319.6199",
+      "sinyal": "-265.8593",
+      "histogram": "-53.7606"
+     },
+     "donem_degisim_yuzde": "-2.1209",
+     "son_mum_zamani": "2026-12-11T10:00:00+03:00"
+    }
+   }
+  },
+  "USD": {
+   "ad": "Dolar/TL",
+   "fiyat": "51.2047",
+   "kaynak": "yahoo",
+   "kaynak_zamani": "2026-12-11T10:04:17+03:00",
+   "gecikmeli": false,
+   "islem_goruyor": true,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "51.2047",
+     "sma20": "51.1676",
+     "ema9": "51.1795",
+     "ema21": "51.1695",
+     "rsi14": "56.4944",
+     "macd": {
+      "macd": "0.0100",
+      "sinyal": "0.0074",
+      "histogram": "0.0026"
+     },
+     "donem_degisim_yuzde": "0.2431",
+     "son_mum_zamani": "2026-12-11T10:04:17+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "51.2047",
+     "sma20": "51.1382",
+     "ema9": "51.1734",
+     "ema21": "51.1438",
+     "rsi14": "60.3988",
+     "macd": {
+      "macd": "0.0302",
+      "sinyal": "0.0257",
+      "histogram": "0.0044"
+     },
+     "donem_degisim_yuzde": "0.3839",
+     "son_mum_zamani": "2026-12-11T10:04:17+03:00"
+    }
+   }
+  },
+  "ALTIN": {
+   "ad": "Gram altın",
+   "fiyat": "6069.96",
+   "kaynak": "yahoo:GC=F+USDTRY=X",
+   "kaynak_zamani": "2026-12-11T09:54:13+03:00",
+   "gecikmeli": true,
+   "islem_goruyor": true,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "3687.1001",
+     "sma20": "3674.5050",
+     "ema9": "3678.9929",
+     "ema21": "3680.2178",
+     "rsi14": "52.6179",
+     "macd": {
+      "macd": "-4.9801",
+      "sinyal": "-9.2055",
+      "histogram": "4.2254"
+     },
+     "donem_degisim_yuzde": "-3.2892",
+     "son_mum_zamani": "2026-12-11T09:54:13+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "3687.1001",
+     "sma20": "3722.5800",
+     "ema9": "3687.4114",
+     "ema21": "3716.7894",
+     "rsi14": "34.4872",
+     "macd": {
+      "macd": "-31.6505",
+      "sinyal": "-30.2301",
+      "histogram": "-1.4204"
+     },
+     "donem_degisim_yuzde": "-3.4260",
+     "son_mum_zamani": "2026-12-11T09:54:13+03:00"
+    }
+   },
+   "not": "Göstergeler ons altın (USD) mumlarından hesaplandı"
+  },
+  "AEFES": {
+   "ad": "AEFES",
+   "veri_yok": "AEFES fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "15.5300",
+     "sma20": "15.3550",
+     "ema9": "15.5317",
+     "ema21": "15.3719",
+     "rsi14": "64.2413",
+     "macd": {
+      "macd": "0.1766",
+      "sinyal": "0.1737",
+      "histogram": "0.0029"
+     },
+     "donem_degisim_yuzde": "3.0524",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "15.5300",
+     "sma20": "14.9920",
+     "ema9": "15.3199",
+     "ema21": "15.1244",
+     "rsi14": "72.4251",
+     "macd": {
+      "macd": "0.1466",
+      "sinyal": "0.0479",
+      "histogram": "0.0987"
+     },
+     "donem_degisim_yuzde": "5.6463",
+     "son_mum_zamani": "2026-12-10T18:09:57+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "AKBNK": {
+   "ad": "AKBNK",
+   "veri_yok": "AKBNK fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "56.2500",
+     "sma20": "56.0200",
+     "ema9": "56.2184",
+     "ema21": "56.1062",
+     "rsi14": "53.3357",
+     "macd": {
+      "macd": "0.0764",
+      "sinyal": "0.0124",
+      "histogram": "0.0641"
+     },
+     "donem_degisim_yuzde": "-0.4425",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "56.2500",
+     "sma20": "56.2200",
+     "ema9": "56.1250",
+     "ema21": "56.2430",
+     "rsi14": "47.7414",
+     "macd": {
+      "macd": "-0.2260",
+      "sinyal": "-0.3243",
+      "histogram": "0.0984"
+     },
+     "donem_degisim_yuzde": "-8.6851",
+     "son_mum_zamani": "2026-12-10T18:09:59+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "ASELS": {
+   "ad": "ASELS",
+   "veri_yok": "ASELS fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "350.0000",
+     "sma20": "347.3375",
+     "ema9": "348.4956",
+     "ema21": "347.6204",
+     "rsi14": "59.7610",
+     "macd": {
+      "macd": "0.9180",
+      "sinyal": "0.7306",
+      "histogram": "0.1874"
+     },
+     "donem_degisim_yuzde": "4.6338",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "350.0000",
+     "sma20": "343.8750",
+     "ema9": "347.5267",
+     "ema21": "344.0737",
+     "rsi14": "65.7197",
+     "macd": {
+      "macd": "3.7025",
+      "sinyal": "3.4676",
+      "histogram": "0.2349"
+     },
+     "donem_degisim_yuzde": "9.4605",
+     "son_mum_zamani": "2026-12-10T18:09:53+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "ASTOR": {
+   "ad": "ASTOR",
+   "veri_yok": "ASTOR fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "157.7000",
+     "sma20": "159.0450",
+     "ema9": "158.3323",
+     "ema21": "158.9680",
+     "rsi14": "38.6155",
+     "macd": {
+      "macd": "-0.6106",
+      "sinyal": "-0.4927",
+      "histogram": "-0.1179"
+     },
+     "donem_degisim_yuzde": "0.4459",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "157.7000",
+     "sma20": "159.5100",
+     "ema9": "158.9185",
+     "ema21": "159.1355",
+     "rsi14": "44.1697",
+     "macd": {
+      "macd": "-0.0738",
+      "sinyal": "0.2186",
+      "histogram": "-0.2924"
+     },
+     "donem_degisim_yuzde": "2.4691",
+     "son_mum_zamani": "2026-12-10T18:09:56+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "BIMAS": {
+   "ad": "BIMAS",
+   "veri_yok": "BIMAS fiyatı bayat: 955 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "376.0000",
+     "sma20": "375.8125",
+     "ema9": "377.3310",
+     "ema21": "376.3996",
+     "rsi14": "49.5612",
+     "macd": {
+      "macd": "0.9058",
+      "sinyal": "0.7466",
+      "histogram": "0.1592"
+     },
+     "donem_degisim_yuzde": "2.3129",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "376.0000",
+     "sma20": "375.4750",
+     "ema9": "376.2583",
+     "ema21": "374.7731",
+     "rsi14": "53.8886",
+     "macd": {
+      "macd": "1.6332",
+      "sinyal": "1.5711",
+      "histogram": "0.0621"
+     },
+     "donem_degisim_yuzde": "3.2258",
+     "son_mum_zamani": "2026-12-10T18:08:42+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "EKGYO": {
+   "ad": "EKGYO",
+   "veri_yok": "EKGYO fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "14.9600",
+     "sma20": "14.8310",
+     "ema9": "14.9011",
+     "ema21": "14.8528",
+     "rsi14": "58.9357",
+     "macd": {
+      "macd": "0.0368",
+      "sinyal": "0.0135",
+      "histogram": "0.0233"
+     },
+     "donem_degisim_yuzde": "-1.3843",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "14.9600",
+     "sma20": "14.8575",
+     "ema9": "14.8676",
+     "ema21": "14.8971",
+     "rsi14": "51.1892",
+     "macd": {
+      "macd": "-0.0651",
+      "sinyal": "-0.1027",
+      "histogram": "0.0376"
+     },
+     "donem_degisim_yuzde": "-9.5526",
+     "son_mum_zamani": "2026-12-10T18:09:29+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "ENKAI": {
+   "ad": "ENKAI",
+   "veri_yok": "ENKAI fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "78.4000",
+     "sma20": "78.0400",
+     "ema9": "78.3506",
+     "ema21": "78.1125",
+     "rsi14": "57.9771",
+     "macd": {
+      "macd": "0.2390",
+      "sinyal": "0.2015",
+      "histogram": "0.0375"
+     },
+     "donem_degisim_yuzde": "1.0961",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "78.4000",
+     "sma20": "77.7125",
+     "ema9": "78.0899",
+     "ema21": "77.9104",
+     "rsi14": "55.9417",
+     "macd": {
+      "macd": "0.0548",
+      "sinyal": "-0.1231",
+      "histogram": "0.1779"
+     },
+     "donem_degisim_yuzde": "2.6178",
+     "son_mum_zamani": "2026-12-10T18:09:29+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "EREGL": {
+   "ad": "EREGL",
+   "veri_yok": "EREGL fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "30.8800",
+     "sma20": "30.8360",
+     "ema9": "30.9024",
+     "ema21": "30.8472",
+     "rsi14": "52.1816",
+     "macd": {
+      "macd": "0.0552",
+      "sinyal": "0.0412",
+      "histogram": "0.0140"
+     },
+     "donem_degisim_yuzde": "2.3194",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "30.8800",
+     "sma20": "30.6570",
+     "ema9": "30.8298",
+     "ema21": "30.6575",
+     "rsi14": "57.3381",
+     "macd": {
+      "macd": "0.1781",
+      "sinyal": "0.1609",
+      "histogram": "0.0172"
+     },
+     "donem_degisim_yuzde": "6.5562",
+     "son_mum_zamani": "2026-12-10T18:09:49+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "FROTO": {
+   "ad": "FROTO",
+   "veri_yok": "FROTO fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "62.5000",
+     "sma20": "62.6200",
+     "ema9": "62.6190",
+     "ema21": "62.6411",
+     "rsi14": "46.7448",
+     "macd": {
+      "macd": "-0.0450",
+      "sinyal": "-0.0652",
+      "histogram": "0.0202"
+     },
+     "donem_degisim_yuzde": "-4.4343",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "62.5000",
+     "sma20": "62.9100",
+     "ema9": "62.6528",
+     "ema21": "63.1202",
+     "rsi14": "39.2248",
+     "macd": {
+      "macd": "-0.6258",
+      "sinyal": "-0.7307",
+      "histogram": "0.1049"
+     },
+     "donem_degisim_yuzde": "-3.7721",
+     "son_mum_zamani": "2026-12-10T18:09:49+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "GARAN": {
+   "ad": "GARAN",
+   "veri_yok": "GARAN fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "137.3000",
+     "sma20": "136.7400",
+     "ema9": "137.2076",
+     "ema21": "136.8833",
+     "rsi14": "55.5254",
+     "macd": {
+      "macd": "0.2785",
+      "sinyal": "0.1697",
+      "histogram": "0.1088"
+     },
+     "donem_degisim_yuzde": "-0.1455",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "137.3000",
+     "sma20": "136.9450",
+     "ema9": "136.9227",
+     "ema21": "136.8809",
+     "rsi14": "52.2054",
+     "macd": {
+      "macd": "-0.1240",
+      "sinyal": "-0.3266",
+      "histogram": "0.2026"
+     },
+     "donem_degisim_yuzde": "-1.8585",
+     "son_mum_zamani": "2026-12-10T18:09:55+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "GUBRF": {
+   "ad": "GUBRF",
+   "veri_yok": "GUBRF fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "281.5000",
+     "sma20": "281.6875",
+     "ema9": "282.1961",
+     "ema21": "281.6389",
+     "rsi14": "50.6495",
+     "macd": {
+      "macd": "0.7170",
+      "sinyal": "0.8408",
+      "histogram": "-0.1238"
+     },
+     "donem_degisim_yuzde": "0.7156",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "281.5000",
+     "sma20": "279.3875",
+     "ema9": "281.1721",
+     "ema21": "280.1473",
+     "rsi14": "53.0117",
+     "macd": {
+      "macd": "0.7221",
+      "sinyal": "0.2280",
+      "histogram": "0.4941"
+     },
+     "donem_degisim_yuzde": "3.9705",
+     "son_mum_zamani": "2026-12-10T18:09:31+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "ISCTR": {
+   "ad": "ISCTR",
+   "veri_yok": "ISCTR fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "11.2400",
+     "sma20": "11.1905",
+     "ema9": "11.2259",
+     "ema21": "11.2037",
+     "rsi14": "54.4898",
+     "macd": {
+      "macd": "0.0146",
+      "sinyal": "0.0013",
+      "histogram": "0.0134"
+     },
+     "donem_degisim_yuzde": "-0.2662",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "11.2400",
+     "sma20": "11.2365",
+     "ema9": "11.2108",
+     "ema21": "11.2369",
+     "rsi14": "48.1665",
+     "macd": {
+      "macd": "-0.0475",
+      "sinyal": "-0.0672",
+      "histogram": "0.0198"
+     },
+     "donem_degisim_yuzde": "-6.3333",
+     "son_mum_zamani": "2026-12-10T18:09:54+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "KCHOL": {
+   "ad": "KCHOL",
+   "veri_yok": "KCHOL fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "183.2000",
+     "sma20": "182.4050",
+     "ema9": "183.0482",
+     "ema21": "182.5610",
+     "rsi14": "57.2817",
+     "macd": {
+      "macd": "0.4669",
+      "sinyal": "0.3624",
+      "histogram": "0.1044"
+     },
+     "donem_degisim_yuzde": "-0.7584",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "183.2000",
+     "sma20": "181.9700",
+     "ema9": "182.5609",
+     "ema21": "182.5016",
+     "rsi14": "52.5086",
+     "macd": {
+      "macd": "-0.2866",
+      "sinyal": "-0.7111",
+      "histogram": "0.4245"
+     },
+     "donem_degisim_yuzde": "-1.2931",
+     "son_mum_zamani": "2026-12-10T18:09:58+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "KRDMD": {
+   "ad": "KRDMD",
+   "veri_yok": "KRDMD fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "35.2000",
+     "sma20": "35.0780",
+     "ema9": "35.1222",
+     "ema21": "35.0821",
+     "rsi14": "55.4810",
+     "macd": {
+      "macd": "0.0408",
+      "sinyal": "0.0290",
+      "histogram": "0.0118"
+     },
+     "donem_degisim_yuzde": "0.6289",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "35.2000",
+     "sma20": "34.8760",
+     "ema9": "35.0724",
+     "ema21": "34.9789",
+     "rsi14": "54.1143",
+     "macd": {
+      "macd": "0.0455",
+      "sinyal": "-0.0169",
+      "histogram": "0.0624"
+     },
+     "donem_degisim_yuzde": "1.2658",
+     "son_mum_zamani": "2026-12-10T18:09:33+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "MGROS": {
+   "ad": "MGROS",
+   "veri_yok": "MGROS fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "402.2500",
+     "sma20": "402.2875",
+     "ema9": "403.0966",
+     "ema21": "401.7135",
+     "rsi14": "55.2726",
+     "macd": {
+      "macd": "1.8808",
+      "sinyal": "2.2663",
+      "histogram": "-0.3855"
+     },
+     "donem_degisim_yuzde": "3.6059",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "402.2500",
+     "sma20": "395.0000",
+     "ema9": "400.7037",
+     "ema21": "397.0814",
+     "rsi14": "62.5258",
+     "macd": {
+      "macd": "2.8379",
+      "sinyal": "1.3955",
+      "histogram": "1.4425"
+     },
+     "donem_degisim_yuzde": "0.0622",
+     "son_mum_zamani": "2026-12-10T18:09:47+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "PETKM": {
+   "ad": "PETKM",
+   "veri_yok": "PETKM fiyatı bayat: 956 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "14.6600",
+     "sma20": "14.5730",
+     "ema9": "14.6248",
+     "ema21": "14.5807",
+     "rsi14": "58.5789",
+     "macd": {
+      "macd": "0.0430",
+      "sinyal": "0.0316",
+      "histogram": "0.0114"
+     },
+     "donem_degisim_yuzde": "3.1668",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "14.6600",
+     "sma20": "14.4880",
+     "ema9": "14.5762",
+     "ema21": "14.5170",
+     "rsi14": "56.7644",
+     "macd": {
+      "macd": "0.0353",
+      "sinyal": "0.0007",
+      "histogram": "0.0347"
+     },
+     "donem_degisim_yuzde": "-5.1746",
+     "son_mum_zamani": "2026-12-10T18:08:01+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "PGSUS": {
+   "ad": "PGSUS",
+   "veri_yok": "PGSUS fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "149.4000",
+     "sma20": "148.7300",
+     "ema9": "149.1177",
+     "ema21": "148.7033",
+     "rsi14": "59.6292",
+     "macd": {
+      "macd": "0.4541",
+      "sinyal": "0.4136",
+      "histogram": "0.0404"
+     },
+     "donem_degisim_yuzde": "1.2195",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "149.4000",
+     "sma20": "147.3550",
+     "ema9": "148.6177",
+     "ema21": "147.8779",
+     "rsi14": "59.0466",
+     "macd": {
+      "macd": "0.5033",
+      "sinyal": "0.1034",
+      "histogram": "0.3999"
+     },
+     "donem_degisim_yuzde": "-1.1905",
+     "son_mum_zamani": "2026-12-10T18:09:15+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "SAHOL": {
+   "ad": "SAHOL",
+   "veri_yok": "SAHOL fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "74.0500",
+     "sma20": "73.8175",
+     "ema9": "74.0483",
+     "ema21": "73.8516",
+     "rsi14": "54.8129",
+     "macd": {
+      "macd": "0.1877",
+      "sinyal": "0.1452",
+      "histogram": "0.0425"
+     },
+     "donem_degisim_yuzde": "-0.2021",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "74.0500",
+     "sma20": "73.6725",
+     "ema9": "73.8344",
+     "ema21": "73.8423",
+     "rsi14": "51.2336",
+     "macd": {
+      "macd": "-0.1578",
+      "sinyal": "-0.3339",
+      "histogram": "0.1761"
+     },
+     "donem_degisim_yuzde": "-1.4637",
+     "son_mum_zamani": "2026-12-10T18:09:44+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "SASA": {
+   "ad": "SASA",
+   "veri_yok": "SASA fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "1.3200",
+     "sma20": "1.3145",
+     "ema9": "1.3156",
+     "ema21": "1.3138",
+     "rsi14": "55.2886",
+     "macd": {
+      "macd": "0.0018",
+      "sinyal": "0.0013",
+      "histogram": "0.0005"
+     },
+     "donem_degisim_yuzde": "0.0000",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "1.3200",
+     "sma20": "1.3085",
+     "ema9": "1.3140",
+     "ema21": "1.3130",
+     "rsi14": "52.1168",
+     "macd": {
+      "macd": "-0.0018",
+      "sinyal": "-0.0049",
+      "histogram": "0.0030"
+     },
+     "donem_degisim_yuzde": "-7.6923",
+     "son_mum_zamani": "2026-12-10T18:09:59+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "SISE": {
+   "ad": "SISE",
+   "veri_yok": "SISE fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "30.2200",
+     "sma20": "30.1970",
+     "ema9": "30.2558",
+     "ema21": "30.1932",
+     "rsi14": "52.4483",
+     "macd": {
+      "macd": "0.0667",
+      "sinyal": "0.0631",
+      "histogram": "0.0036"
+     },
+     "donem_degisim_yuzde": "-1.2418",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "30.2200",
+     "sma20": "30.0800",
+     "ema9": "30.1719",
+     "ema21": "30.1877",
+     "rsi14": "49.1631",
+     "macd": {
+      "macd": "-0.0833",
+      "sinyal": "-0.1602",
+      "histogram": "0.0769"
+     },
+     "donem_degisim_yuzde": "-1.4994",
+     "son_mum_zamani": "2026-12-10T18:09:54+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "TAVHL": {
+   "ad": "TAVHL",
+   "veri_yok": "TAVHL fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "282.5000",
+     "sma20": "282.5625",
+     "ema9": "284.0577",
+     "ema21": "282.9319",
+     "rsi14": "49.7571",
+     "macd": {
+      "macd": "1.1355",
+      "sinyal": "0.9933",
+      "histogram": "0.1423"
+     },
+     "donem_degisim_yuzde": "-1.5679",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "282.5000",
+     "sma20": "281.4000",
+     "ema9": "282.6591",
+     "ema21": "282.4595",
+     "rsi14": "48.9450",
+     "macd": {
+      "macd": "-0.4303",
+      "sinyal": "-1.2456",
+      "histogram": "0.8152"
+     },
+     "donem_degisim_yuzde": "0.7130",
+     "son_mum_zamani": "2026-12-10T18:09:18+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "TCELL": {
+   "ad": "TCELL",
+   "veri_yok": "TCELL fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "78.9000",
+     "sma20": "78.8425",
+     "ema9": "79.1044",
+     "ema21": "78.7891",
+     "rsi14": "55.1003",
+     "macd": {
+      "macd": "0.3872",
+      "sinyal": "0.4299",
+      "histogram": "-0.0427"
+     },
+     "donem_degisim_yuzde": "-2.8923",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "78.9000",
+     "sma20": "77.6150",
+     "ema9": "78.5845",
+     "ema21": "78.6931",
+     "rsi14": "48.2661",
+     "macd": {
+      "macd": "-0.5433",
+      "sinyal": "-1.0491",
+      "histogram": "0.5058"
+     },
+     "donem_degisim_yuzde": "-9.6737",
+     "son_mum_zamani": "2026-12-10T18:09:59+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "THYAO": {
+   "ad": "THYAO",
+   "veri_yok": "THYAO fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "314.0000",
+     "sma20": "315.0000",
+     "ema9": "314.3920",
+     "ema21": "314.4849",
+     "rsi14": "48.2729",
+     "macd": {
+      "macd": "0.1596",
+      "sinyal": "0.4633",
+      "histogram": "-0.3037"
+     },
+     "donem_degisim_yuzde": "0.3195",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "314.0000",
+     "sma20": "311.9375",
+     "ema9": "314.0323",
+     "ema21": "312.9997",
+     "rsi14": "53.4526",
+     "macd": {
+      "macd": "0.7883",
+      "sinyal": "0.3792",
+      "histogram": "0.4091"
+     },
+     "donem_degisim_yuzde": "0.6410",
+     "son_mum_zamani": "2026-12-10T18:09:59+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "TOASO": {
+   "ad": "TOASO",
+   "veri_yok": "TOASO fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "276.0000",
+     "sma20": "277.3125",
+     "ema9": "278.4081",
+     "ema21": "276.3469",
+     "rsi14": "53.4417",
+     "macd": {
+      "macd": "2.9018",
+      "sinyal": "3.5643",
+      "histogram": "-0.6624"
+     },
+     "donem_degisim_yuzde": "11.3801",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "276.0000",
+     "sma20": "264.7250",
+     "ema9": "274.3145",
+     "ema21": "266.7684",
+     "rsi14": "71.7110",
+     "macd": {
+      "macd": "7.5291",
+      "sinyal": "6.2500",
+      "histogram": "1.2791"
+     },
+     "donem_degisim_yuzde": "14.5228",
+     "son_mum_zamani": "2026-12-10T18:09:55+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "TRALT": {
+   "ad": "TRALT",
+   "veri_yok": "TRALT fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "36.1000",
+     "sma20": "36.2180",
+     "ema9": "36.3074",
+     "ema21": "36.2530",
+     "rsi14": "45.6460",
+     "macd": {
+      "macd": "0.0704",
+      "sinyal": "0.0852",
+      "histogram": "-0.0148"
+     },
+     "donem_degisim_yuzde": "1.6901",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "36.1000",
+     "sma20": "36.0550",
+     "ema9": "36.2170",
+     "ema21": "36.0374",
+     "rsi14": "52.4538",
+     "macd": {
+      "macd": "0.2044",
+      "sinyal": "0.2080",
+      "histogram": "-0.0036"
+     },
+     "donem_degisim_yuzde": "10.3301",
+     "son_mum_zamani": "2026-12-10T18:09:59+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "TTKOM": {
+   "ad": "TTKOM",
+   "veri_yok": "TTKOM fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "41.8000",
+     "sma20": "41.7650",
+     "ema9": "41.9139",
+     "ema21": "41.7638",
+     "rsi14": "53.5654",
+     "macd": {
+      "macd": "0.1776",
+      "sinyal": "0.1857",
+      "histogram": "-0.0081"
+     },
+     "donem_degisim_yuzde": "0.4808",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "41.8000",
+     "sma20": "41.2190",
+     "ema9": "41.6743",
+     "ema21": "41.5552",
+     "rsi14": "53.1251",
+     "macd": {
+      "macd": "-0.0482",
+      "sinyal": "-0.2542",
+      "histogram": "0.2060"
+     },
+     "donem_degisim_yuzde": "-6.6130",
+     "son_mum_zamani": "2026-12-10T18:09:55+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "TUPRS": {
+   "ad": "TUPRS",
+   "veri_yok": "TUPRS fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "332.2500",
+     "sma20": "333.9500",
+     "ema9": "333.2572",
+     "ema21": "333.9479",
+     "rsi14": "41.6975",
+     "macd": {
+      "macd": "-0.7355",
+      "sinyal": "-0.7116",
+      "histogram": "-0.0239"
+     },
+     "donem_degisim_yuzde": "0.1507",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "332.2500",
+     "sma20": "334.7875",
+     "ema9": "333.8307",
+     "ema21": "334.0902",
+     "rsi14": "45.2872",
+     "macd": {
+      "macd": "-0.1056",
+      "sinyal": "0.2431",
+      "histogram": "-0.3487"
+     },
+     "donem_degisim_yuzde": "1.6055",
+     "son_mum_zamani": "2026-12-10T18:09:44+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "VAKBN": {
+   "ad": "VAKBN",
+   "veri_yok": "VAKBN fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "28.7200",
+     "sma20": "28.5200",
+     "ema9": "28.6894",
+     "ema21": "28.5966",
+     "rsi14": "54.8111",
+     "macd": {
+      "macd": "0.0619",
+      "sinyal": "0.0069",
+      "histogram": "0.0550"
+     },
+     "donem_degisim_yuzde": "-2.6441",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "28.7200",
+     "sma20": "28.6910",
+     "ema9": "28.6309",
+     "ema21": "28.7413",
+     "rsi14": "46.9964",
+     "macd": {
+      "macd": "-0.1767",
+      "sinyal": "-0.2400",
+      "histogram": "0.0632"
+     },
+     "donem_degisim_yuzde": "-8.5933",
+     "son_mum_zamani": "2026-12-10T18:09:59+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "YKBNK": {
+   "ad": "YKBNK",
+   "veri_yok": "YKBNK fiyatı bayat: 954 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "31.5000",
+     "sma20": "31.3750",
+     "ema9": "31.5289",
+     "ema21": "31.4496",
+     "rsi14": "52.1151",
+     "macd": {
+      "macd": "0.0563",
+      "sinyal": "0.0129",
+      "histogram": "0.0434"
+     },
+     "donem_degisim_yuzde": "1.6785",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "31.5000",
+     "sma20": "31.5030",
+     "ema9": "31.4573",
+     "ema21": "31.4434",
+     "rsi14": "50.7797",
+     "macd": {
+      "macd": "-0.0149",
+      "sinyal": "-0.0434",
+      "histogram": "0.0285"
+     },
+     "donem_degisim_yuzde": "-8.7486",
+     "son_mum_zamani": "2026-12-10T18:09:58+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  },
+  "TRMET": {
+   "ad": "TRMET",
+   "veri_yok": "TRMET fiyatı bayat: 955 dakika önceki veri",
+   "islem_goruyor": false,
+   "gostergeler": {
+    "15m": {
+     "mum_sayisi": 100,
+     "son_kapanis": "106.8000",
+     "sma20": "107.1650",
+     "ema9": "107.4627",
+     "ema21": "107.2505",
+     "rsi14": "46.6866",
+     "macd": {
+      "macd": "0.2804",
+      "sinyal": "0.3472",
+      "histogram": "-0.0668"
+     },
+     "donem_degisim_yuzde": "2.2010",
+     "son_mum_zamani": "2026-12-10T18:00:00+03:00"
+    },
+    "1h": {
+     "mum_sayisi": 100,
+     "son_kapanis": "106.8000",
+     "sma20": "106.5000",
+     "ema9": "107.0574",
+     "ema21": "106.5141",
+     "rsi14": "52.3831",
+     "macd": {
+      "macd": "0.5848",
+      "sinyal": "0.5582",
+      "histogram": "0.0266"
+     },
+     "donem_degisim_yuzde": "9.6509",
+     "son_mum_zamani": "2026-12-10T18:09:07+03:00"
+    }
+   },
+   "not": "Anlık fiyat yok; göstergeler son mumlardan (zamanı belirtilmiş) hesaplandı"
+  }
+ }
+}
