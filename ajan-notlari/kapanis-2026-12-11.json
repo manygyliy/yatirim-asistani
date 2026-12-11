@@ -1,0 +1,39 @@
+{
+  "gun": "2026-12-11",
+  "gec_calisti": false,
+  "kapanis_islemleri": [],
+  "acik_kalan": [],
+  "bekleyen": [],
+  "denetim": {
+    "ok": 1,
+    "uyusmazlik": 0,
+    "dogrulanamadi": 0
+  },
+  "zincir_saglam": true,
+  "sonuc": {
+    "gun": "2026-12-11",
+    "baslangic": "9886.62",
+    "bitis": "9886.62",
+    "degisim_tl": "0.00",
+    "degisim_yuzde": "0.00",
+    "islem_sayisi": 1,
+    "islemler": [
+      {
+        "varlik": "ETH",
+        "alis_zamani": "2026-12-03T23:34:59.812108+03:00",
+        "satis_zamani": "2026-12-11T10:03:32.909127+03:00",
+        "maliyet": "1501.50",
+        "gelir": "1363.41",
+        "net_tl": "-138.09",
+        "net_yuzde": "-9.20",
+        "satis_nedeni": "Gece seansı sonu kapanışı",
+        "gec": true
+      }
+    ],
+    "isabet": {
+      "isabetli": 0,
+      "toplam": 1,
+      "oran": "0.00"
+    }
+  }
+}
