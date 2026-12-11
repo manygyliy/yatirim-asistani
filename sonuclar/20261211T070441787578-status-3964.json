@@ -1,0 +1,15 @@
+{
+  "id": "20261211T070441787578-status-3964",
+  "tur": "status",
+  "kod": 0,
+  "sonuc": {
+    "zaman": "2026-12-11T10:04:52.587111+03:00",
+    "nakit": "9886.62",
+    "ozvarlik": "9886.62",
+    "pozisyonlar": {},
+    "bekleyen": [],
+    "opus_kalan": 2,
+    "defter_saglam": true
+  },
+  "islendi": "2026-12-11T07:04:52.591378+00:00"
+}
