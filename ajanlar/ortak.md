@@ -2,9 +2,6 @@
 
 Bulutta çalışıyorsun. Depo zaten klonlanmış durumda, deponun kök klasöründe çalış. Önce `git pull -q --rebase origin main` çalıştır.
 
-## SON TARİH (önce bunu kontrol et)
-Kullanıcının isteği: sistem **4 Aralık 2026 cuma 23:30'dan (İstanbul) sonra çalışmaz.** `TZ=Europe/Istanbul date '+%Y-%m-%d %H:%M'` çıktısı `2026-12-04 23:30` ya da sonrasıysa hiçbir komut çalıştırmadan, hiçbir alt ajan başlatmadan hemen dur ve sadece "Son tarih geçti, sistem durduruldu." yaz.
-
 ## Saat
 Bulut sunucusu UTC saatinde çalışır. **Her zaman İstanbul saatini kullan:** `TZ=Europe/Istanbul date '+%Y-%m-%d %H:%M %A'`. Talimatlardaki bütün saatler İstanbul saatidir. `<BUGÜN>` = `TZ=Europe/Istanbul date +%Y-%m-%d`.
 
