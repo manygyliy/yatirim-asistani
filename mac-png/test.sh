@@ -22,6 +22,7 @@ for f in ornek.jpg ornek.tiff ornek.heic ornek.psd ornek.gif ornek.bmp saydam.we
   p="$T/${f%.*}.png"
   kontrol "$f -> png" "[ -f '$p' ] && [ \"\$(bicim '$p')\" = png ]"
 done
+kontrol "aynı adlı görseller birbirini ezmez (6 png)" "[ \$(ls '$T' | grep -c '^ornek.*\\.png\$') -eq 6 ]"
 kontrol "boyut korunur" "[ \"\$(boyut '$T/ornek.png')\" = '300 200 ' ]"
 kontrol "döndürme uygulanır" "[ \"\$(boyut '$T/alt-klasor/donuk.png')\" = '200 300 ' ]"
 kontrol "CMYK -> RGB" "[ \"\$(uzay '$T/cmyk.png')\" = RGB ]"

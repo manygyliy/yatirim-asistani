@@ -107,17 +107,25 @@ final class Cevirici {
     }
 
     /// "foto.png" varsa "foto 2.png", "foto 3.png" ... dener; var olan dosyanın üstüne yazmaz.
+    private static let adKilidi = NSLock()
+    private static var ayrilanlar = Set<String>()
+
     static func benzersizAd(_ url: URL) -> URL {
+        adKilidi.lock(); defer { adKilidi.unlock() }
         let fm = FileManager.default
-        if !fm.fileExists(atPath: url.path) { return url }
-        let klasor = url.deletingLastPathComponent()
-        let ad = url.deletingPathExtension().lastPathComponent
-        var i = 2
-        while true {
-            let aday = klasor.appendingPathComponent("\(ad) \(i).png")
-            if !fm.fileExists(atPath: aday.path) { return aday }
-            i += 1
+        func bos(_ u: URL) -> Bool { !fm.fileExists(atPath: u.path) && !ayrilanlar.contains(u.path) }
+        var sonuc = url
+        if !bos(url) {
+            let klasor = url.deletingLastPathComponent()
+            let ad = url.deletingPathExtension().lastPathComponent
+            var i = 2
+            repeat {
+                sonuc = klasor.appendingPathComponent("\(ad) \(i).png")
+                i += 1
+            } while !bos(sonuc)
         }
+        ayrilanlar.insert(sonuc.path)
+        return sonuc
     }
 
     /// Hepsini paralel çevirir. ilerleme(bitti, toplam) ana iş parçacığında çağrılır.
