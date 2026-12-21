@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>tr</string>
+	<key>CFBundleName</key><string>PNG Yap</string>
+	<key>CFBundleDisplayName</key><string>PNG Yap</string>
+	<key>CFBundleExecutable</key><string>PNGYap</string>
+	<key>CFBundleIdentifier</key><string>com.feridunakgungor.pngyap</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>1.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>LSMinimumSystemVersion</key><string>12.0</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.graphics-design</string>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSPrincipalClass</key><string>NSApplication</string>
+	<key>NSHumanReadableCopyright</key><string>Powered by Feridun Akgüngör</string>
+	<key>NSDesktopFolderUsageDescription</key><string>PNG dosyalarını görsellerin yanına kaydetmek için.</string>
+	<key>NSDocumentsFolderUsageDescription</key><string>PNG dosyalarını görsellerin yanına kaydetmek için.</string>
+	<key>NSDownloadsFolderUsageDescription</key><string>PNG dosyalarını görsellerin yanına kaydetmek için.</string>
+	<key>NSRemovableVolumesUsageDescription</key><string>PNG dosyalarını görsellerin yanına kaydetmek için.</string>
+	<key>NSNetworkVolumesUsageDescription</key><string>PNG dosyalarını görsellerin yanına kaydetmek için.</string>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key><string>Görsel</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.image</string>
+				<string>com.adobe.photoshop-image</string>
+				<string>org.webmproject.webp</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key><string>Klasör</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array><string>public.folder</string></array>
+		</dict>
+	</array>
+</dict>
+</plist>

@@ -1,0 +1,396 @@
+// PNG Yap: Bırakılan görselleri (ve klasörlerdeki görselleri) yanlarına PNG olarak kaydeder.
+// Powered by Feridun Akgüngör
+import Cocoa
+import ImageIO
+import UniformTypeIdentifiers
+
+// MARK: - Çevirici
+
+enum Sonuc {
+    case tamam(URL)
+    case atlandi
+    case hata(URL, String)
+}
+
+final class Cevirici {
+    static let atlanacakUzantilar: Set<String> = ["png", "pdf", "svg", "ai", "eps", "icns", "ico"]
+
+    /// Verilen dosya ve klasörlerden çevrilecek görselleri toplar (klasörlerde alt klasörler dahil).
+    static func gorselleriTopla(_ urls: [URL]) -> [URL] {
+        var liste: [URL] = []
+        let fm = FileManager.default
+        for url in urls {
+            var klasor: ObjCBool = false
+            guard fm.fileExists(atPath: url.path, isDirectory: &klasor) else { continue }
+            if klasor.boolValue && !paketMi(url) {
+                if let e = fm.enumerator(at: url, includingPropertiesForKeys: [.isRegularFileKey],
+                                         options: [.skipsHiddenFiles, .skipsPackageDescendants]) {
+                    for case let f as URL in e where adayMi(f) { liste.append(f) }
+                }
+            } else if adayMi(url) {
+                liste.append(url)
+            }
+        }
+        return liste
+    }
+
+    static func paketMi(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.isPackageKey]).isPackage) ?? false
+    }
+
+    static func adayMi(_ url: URL) -> Bool {
+        let uz = url.pathExtension.lowercased()
+        if uz.isEmpty || atlanacakUzantilar.contains(uz) { return false }
+        if (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) != true { return false }
+        if let tip = UTType(filenameExtension: uz), tip.conforms(to: .image) { return true }
+        // Tanınmayan uzantı: ImageIO açabiliyorsa yine de dene
+        if let src = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetType(src) != nil {
+            return CGImageSourceGetCount(src) > 0
+        }
+        return false
+    }
+
+    static func cevir(_ url: URL) -> Sonuc {
+        let secenek = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, secenek),
+              CGImageSourceGetCount(src) > 0 else {
+            return .hata(url, "açılamadı")
+        }
+        let ozellik = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any] ?? [:]
+        let w = (ozellik[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue ?? 0
+        let h = (ozellik[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue ?? 0
+        let yon = (ozellik[kCGImagePropertyOrientation] as? NSNumber)?.intValue ?? 1
+
+        var resimOpt: CGImage?
+        if yon != 1 && w > 0 && h > 0 {
+            // Fotoğraftaki döndürme bilgisini görüntüye uygula
+            let o: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: max(w, h),
+                kCGImageSourceShouldCacheImmediately: true,
+            ]
+            resimOpt = CGImageSourceCreateThumbnailAtIndex(src, 0, o as CFDictionary)
+        }
+        if resimOpt == nil { resimOpt = CGImageSourceCreateImageAtIndex(src, 0, nil) }
+        guard var resim = resimOpt else { return .hata(url, "görüntü okunamadı") }
+
+        // PNG yalnızca RGB ve gri tonlamayı destekler; CMYK, Lab vb. renk uzaylarını sRGB'ye çevir
+        let model = resim.colorSpace?.model ?? .unknown
+        if model != .rgb && model != .monochrome {
+            guard let yeni = sRGBye(resim) else { return .hata(url, "renk dönüştürülemedi") }
+            resim = yeni
+        }
+
+        let hedef = benzersizAd(url.deletingPathExtension().appendingPathExtension("png"))
+        guard let dst = CGImageDestinationCreateWithURL(hedef as CFURL, UTType.png.identifier as CFString, 1, nil) else {
+            return .hata(url, "PNG oluşturulamadı (klasöre yazma izni olmayabilir)")
+        }
+        var cikis: [CFString: Any] = [:]
+        if let dpi = ozellik[kCGImagePropertyDPIWidth] { cikis[kCGImagePropertyDPIWidth] = dpi }
+        if let dpi = ozellik[kCGImagePropertyDPIHeight] { cikis[kCGImagePropertyDPIHeight] = dpi }
+        CGImageDestinationAddImage(dst, resim, cikis as CFDictionary)
+        guard CGImageDestinationFinalize(dst) else {
+            try? FileManager.default.removeItem(at: hedef)
+            return .hata(url, "PNG yazılamadı")
+        }
+        return .tamam(hedef)
+    }
+
+    static func sRGBye(_ resim: CGImage) -> CGImage? {
+        guard let cs = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: nil, width: resim.width, height: resim.height, bitsPerComponent: 8,
+                                  bytesPerRow: 0, space: cs,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.draw(resim, in: CGRect(x: 0, y: 0, width: resim.width, height: resim.height))
+        return ctx.makeImage()
+    }
+
+    /// "foto.png" varsa "foto 2.png", "foto 3.png" ... dener; var olan dosyanın üstüne yazmaz.
+    static func benzersizAd(_ url: URL) -> URL {
+        let fm = FileManager.default
+        if !fm.fileExists(atPath: url.path) { return url }
+        let klasor = url.deletingLastPathComponent()
+        let ad = url.deletingPathExtension().lastPathComponent
+        var i = 2
+        while true {
+            let aday = klasor.appendingPathComponent("\(ad) \(i).png")
+            if !fm.fileExists(atPath: aday.path) { return aday }
+            i += 1
+        }
+    }
+
+    /// Hepsini paralel çevirir. ilerleme(bitti, toplam) ana iş parçacığında çağrılır.
+    static func hepsiniCevir(_ dosyalar: [URL], ilerleme: ((Int, Int) -> Void)? = nil) -> [Sonuc] {
+        var sonuclar = [Sonuc](repeating: .atlandi, count: dosyalar.count)
+        let kilit = NSLock()
+        var biten = 0
+        DispatchQueue.concurrentPerform(iterations: dosyalar.count) { i in
+            let s = autoreleasepool { cevir(dosyalar[i]) }
+            kilit.lock()
+            sonuclar[i] = s
+            biten += 1
+            let b = biten
+            kilit.unlock()
+            if let ilerleme = ilerleme {
+                DispatchQueue.main.async { ilerleme(b, dosyalar.count) }
+            }
+        }
+        return sonuclar
+    }
+}
+
+// MARK: - Bırakma alanı
+
+final class BirakmaAlani: NSView {
+    var birakildi: (([URL]) -> Void)?
+    private var ustunde = false { didSet { needsDisplay = true } }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        registerForDraggedTypes([.fileURL])
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let r = bounds.insetBy(dx: 6, dy: 6)
+        let yol = NSBezierPath(roundedRect: r, xRadius: 18, yRadius: 18)
+        (ustunde ? NSColor.controlAccentColor.withAlphaComponent(0.15) : NSColor.secondaryLabelColor.withAlphaComponent(0.05)).setFill()
+        yol.fill()
+        yol.lineWidth = 2.5
+        yol.setLineDash([10, 7], count: 2, phase: 0)
+        (ustunde ? NSColor.controlAccentColor : NSColor.tertiaryLabelColor).setStroke()
+        yol.stroke()
+    }
+
+    private func urller(_ s: NSDraggingInfo) -> [URL] {
+        s.draggingPasteboard.readObjects(forClasses: [NSURL.self],
+                                         options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+    }
+    override func draggingEntered(_ s: NSDraggingInfo) -> NSDragOperation {
+        guard !urller(s).isEmpty else { return [] }
+        ustunde = true
+        return .copy
+    }
+    override func draggingExited(_ s: NSDraggingInfo?) { ustunde = false }
+    override func performDragOperation(_ s: NSDraggingInfo) -> Bool {
+        ustunde = false
+        let u = urller(s)
+        guard !u.isEmpty else { return false }
+        birakildi?(u)
+        return true
+    }
+}
+
+// MARK: - Uygulama
+
+final class Uygulama: NSObject, NSApplicationDelegate {
+    var pencere: NSWindow!
+    let baslik = NSTextField(labelWithString: "Görselleri ya da klasörleri buraya bırak")
+    let altYazi = NSTextField(labelWithString: "JPG, PSD, TIFF, HEIC, WebP… yanlarına PNG olarak kaydedilir")
+    let durum = NSTextField(labelWithString: "")
+    let cubuk = NSProgressIndicator()
+    let secButonu = NSButton(title: "Görsel Seç…", target: nil, action: nil)
+    var bekleyen: [URL] = []
+    var calisiyor = false
+    var hazir = false
+
+    func applicationDidFinishLaunching(_ n: Notification) {
+        menuKur()
+        pencereKur()
+        NSApp.activate(ignoringOtherApps: true)
+        hazir = true
+        if !bekleyen.isEmpty { let b = bekleyen; bekleyen = []; isle(b) }
+    }
+
+    // Uygulama ikonuna ya da Dock'a bırakılan dosyalar
+    func application(_ application: NSApplication, open urls: [URL]) {
+        if hazir { isle(urls) } else { bekleyen += urls }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
+
+    func menuKur() {
+        let ana = NSMenu()
+        let uygOge = NSMenuItem()
+        ana.addItem(uygOge)
+        let uyg = NSMenu()
+        uyg.addItem(withTitle: "PNG Yap Hakkında", action: #selector(hakkinda), keyEquivalent: "").target = self
+        uyg.addItem(.separator())
+        uyg.addItem(withTitle: "PNG Yap'ı Gizle", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        uyg.addItem(.separator())
+        uyg.addItem(withTitle: "PNG Yap'tan Çık", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        uygOge.submenu = uyg
+
+        let dosyaOge = NSMenuItem()
+        ana.addItem(dosyaOge)
+        let dosya = NSMenu(title: "Dosya")
+        dosya.addItem(withTitle: "Görsel Seç…", action: #selector(sec), keyEquivalent: "o").target = self
+        dosya.addItem(withTitle: "Pencereyi Kapat", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        dosyaOge.submenu = dosya
+        NSApp.mainMenu = ana
+    }
+
+    func pencereKur() {
+        pencere = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 340),
+                           styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
+        pencere.title = "PNG Yap"
+        pencere.isReleasedWhenClosed = false
+        let icerik = NSView(frame: pencere.contentRect(forFrameRect: pencere.frame))
+        pencere.contentView = icerik
+
+        let alan = BirakmaAlani(frame: NSRect(x: 18, y: 92, width: 404, height: 230))
+        alan.birakildi = { [weak self] u in self?.isle(u) }
+        icerik.addSubview(alan)
+
+        let ikon = NSImageView(frame: NSRect(x: 172, y: 120, width: 96, height: 96))
+        ikon.image = NSApp.applicationIconImage
+        ikon.unregisterDraggedTypes()
+        alan.addSubview(ikon)
+
+        baslik.font = .systemFont(ofSize: 15, weight: .semibold)
+        baslik.alignment = .center
+        baslik.frame = NSRect(x: 10, y: 74, width: 384, height: 22)
+        alan.addSubview(baslik)
+        altYazi.font = .systemFont(ofSize: 11.5)
+        altYazi.textColor = .secondaryLabelColor
+        altYazi.alignment = .center
+        altYazi.frame = NSRect(x: 10, y: 50, width: 384, height: 18)
+        alan.addSubview(altYazi)
+
+        cubuk.frame = NSRect(x: 40, y: 22, width: 324, height: 12)
+        cubuk.style = .bar
+        cubuk.isIndeterminate = false
+        cubuk.isHidden = true
+        alan.addSubview(cubuk)
+
+        durum.font = .systemFont(ofSize: 12.5, weight: .medium)
+        durum.alignment = .center
+        durum.frame = NSRect(x: 18, y: 58, width: 404, height: 20)
+        durum.lineBreakMode = .byTruncatingMiddle
+        icerik.addSubview(durum)
+
+        secButonu.target = self
+        secButonu.action = #selector(sec)
+        secButonu.bezelStyle = .rounded
+        secButonu.frame = NSRect(x: 160, y: 26, width: 120, height: 30)
+        icerik.addSubview(secButonu)
+
+        let imza = NSTextField(labelWithString: "Powered by Feridun Akgüngör")
+        imza.font = .systemFont(ofSize: 9.5)
+        imza.textColor = .tertiaryLabelColor
+        imza.alignment = .center
+        imza.frame = NSRect(x: 0, y: 6, width: 440, height: 14)
+        icerik.addSubview(imza)
+
+        pencere.center()
+        pencere.makeKeyAndOrderFront(nil)
+    }
+
+    @objc func hakkinda() {
+        let yazi = NSMutableAttributedString(string: "Bırakılan görselleri PNG'ye çevirir.\n\nPowered by Feridun Akgüngör",
+                                             attributes: [.font: NSFont.systemFont(ofSize: 11),
+                                                          .foregroundColor: NSColor.labelColor])
+        let p = NSMutableParagraphStyle(); p.alignment = .center
+        yazi.addAttribute(.paragraphStyle, value: p, range: NSRange(location: 0, length: yazi.length))
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: yazi])
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    @objc func sec() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = true
+        panel.prompt = "PNG Yap"
+        panel.beginSheetModal(for: pencere) { [weak self] r in
+            if r == .OK { self?.isle(panel.urls) }
+        }
+    }
+
+    func isle(_ urls: [URL]) {
+        if pencere != nil && !pencere.isVisible { pencere.makeKeyAndOrderFront(nil) }
+        if calisiyor { bekleyen += urls; return }
+        calisiyor = true
+        secButonu.isEnabled = false
+        durum.textColor = .secondaryLabelColor
+        durum.stringValue = "Görseller aranıyor…"
+        DispatchQueue.global(qos: .userInitiated).async {
+            let dosyalar = Cevirici.gorselleriTopla(urls)
+            DispatchQueue.main.async {
+                if dosyalar.isEmpty {
+                    self.bitir(tamam: 0, hatalar: [], bos: true)
+                    return
+                }
+                self.cubuk.isHidden = false
+                self.cubuk.maxValue = Double(dosyalar.count)
+                self.cubuk.doubleValue = 0
+                self.durum.stringValue = "Çevriliyor… 0 / \(dosyalar.count)"
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let s = Cevirici.hepsiniCevir(dosyalar) { b, t in
+                        self.cubuk.doubleValue = max(self.cubuk.doubleValue, Double(b))
+                        self.durum.stringValue = "Çevriliyor… \(Int(self.cubuk.doubleValue)) / \(t)"
+                    }
+                    var tamam = 0
+                    var hatalar: [String] = []
+                    for r in s {
+                        switch r {
+                        case .tamam: tamam += 1
+                        case .hata(let u, let neden): hatalar.append("\(u.lastPathComponent): \(neden)")
+                        case .atlandi: break
+                        }
+                    }
+                    DispatchQueue.main.async { self.bitir(tamam: tamam, hatalar: hatalar, bos: false) }
+                }
+            }
+        }
+    }
+
+    func bitir(tamam: Int, hatalar: [String], bos: Bool) {
+        cubuk.isHidden = true
+        secButonu.isEnabled = true
+        calisiyor = false
+        if bos {
+            durum.textColor = .secondaryLabelColor
+            durum.stringValue = "Çevrilecek görsel bulunamadı (PNG'ler atlanır)."
+        } else if hatalar.isEmpty {
+            durum.textColor = .systemGreen
+            durum.stringValue = "✓ \(tamam) görsel PNG yapıldı"
+            NSSound(named: "Glass")?.play()
+        } else {
+            durum.textColor = .systemOrange
+            durum.stringValue = "\(tamam) görsel PNG yapıldı, \(hatalar.count) tanesi yapılamadı"
+            let a = NSAlert()
+            a.messageText = "\(hatalar.count) görsel çevrilemedi"
+            a.informativeText = hatalar.prefix(12).joined(separator: "\n") + (hatalar.count > 12 ? "\n…" : "")
+            a.beginSheetModal(for: pencere)
+        }
+        if !bekleyen.isEmpty { let b = bekleyen; bekleyen = []; isle(b) }
+    }
+}
+
+// MARK: - Başlangıç
+
+let argumanlar = Array(CommandLine.arguments.dropFirst())
+if argumanlar.first == "--cli" {
+    // Komut satırı modu (test için): PNGYap --cli dosya/klasör...
+    let urls = argumanlar.dropFirst().map { URL(fileURLWithPath: $0) }
+    let dosyalar = Cevirici.gorselleriTopla(urls)
+    let s = Cevirici.hepsiniCevir(dosyalar)
+    var hataVar = false
+    for (i, r) in s.enumerated() {
+        switch r {
+        case .tamam(let h): print("OK   \(dosyalar[i].path) -> \(h.lastPathComponent)")
+        case .hata(let u, let n): print("HATA \(u.path): \(n)"); hataVar = true
+        case .atlandi: print("ATLA \(dosyalar[i].path)")
+        }
+    }
+    print("TOPLAM \(dosyalar.count)")
+    exit(hataVar ? 1 : 0)
+}
+
+let app = NSApplication.shared
+let temsilci = Uygulama()
+app.delegate = temsilci
+app.setActivationPolicy(.regular)
+app.run()

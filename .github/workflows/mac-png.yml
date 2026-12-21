@@ -1,0 +1,25 @@
+name: PNG Yap (Mac uygulaması)
+on:
+  push:
+    branches: [claude/project-thread-vnafoa]
+    paths: ["mac-png/**", ".github/workflows/mac-png.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  derle:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Derle
+        run: mac-png/yap.sh
+      - name: Test
+        run: mac-png/test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: png-yap
+          path: |
+            mac-png/build/PNG-Yap.zip
+            mac-png/build/ekran/
