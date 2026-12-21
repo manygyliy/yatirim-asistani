@@ -296,7 +296,7 @@ final class Uygulama: NSObject, NSApplicationDelegate {
     }
 
     @objc func hakkinda() {
-        let yazi = NSMutableAttributedString(string: "Bırakılan görselleri PNG'ye çevirir.\n\nPowered by Feridun Akgüngör",
+        let yazi = NSMutableAttributedString(string: "Bırakılan görselleri PNG'ye çevirir.",
                                              attributes: [.font: NSFont.systemFont(ofSize: 11),
                                                           .foregroundColor: NSColor.labelColor])
         let p = NSMutableParagraphStyle(); p.alignment = .center
