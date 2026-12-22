@@ -20,6 +20,8 @@ for ad,t in T.items():
   fi
 done
 rm -f "$G/_tmp16.tif"
+# CMYK'nin doğru görünümü: macOS'un renk dönüşümüyle düz CMYK TIFF'ten (uygulamaların kullandığı dönüşümün aynısı)
+for k in "" b_; do [ -f "$G/_ref/${k}cmyk.tif" ] && sips -s format png "$G/_ref/${k}cmyk.tif" --out "$G/_ref/${k}cmyk_sips.png" >/dev/null; done
 HATA=0
 for olcek in 1.0 0.8 0.5 0.2; do
   D=$(mktemp -d)/c$olcek; mkdir -p "$D"; find "$G" -maxdepth 1 -type f ! -name '_*' -exec cp {} "$D"/ \;

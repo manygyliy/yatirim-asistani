@@ -86,6 +86,11 @@ final class Cevirici {
             resimOpt = CGImageSourceCreateThumbnailAtIndex(src, 0, o as CFDictionary)
         }
         if resimOpt == nil, let src = src { resimOpt = CGImageSourceCreateImageAtIndex(src, 0, nil) }
+        // Photoshop'un TIFF'e yazdığı spot/ek kanalları ("belirsiz" ek örnek) macOS saydamlık sanıyor: saydamlığı kaldır
+        if !psdMi, let r = resimOpt, r.alphaInfo != .none, r.alphaInfo != .noneSkipLast, r.alphaInfo != .noneSkipFirst,
+           TIFFBilgi.belirsizEkKanal(url), let duz = alfasiz(r) {
+            resimOpt = duz
+        }
         // Test kipinde macOS okuyamazsa (ör. PSB) yine kendi okuyucumuz
         if resimOpt == nil && psdMi && macosPSD { resimOpt = PSDOkuyucu.oku(url) }
         guard var resim = resimOpt else {
@@ -145,6 +150,21 @@ final class Cevirici {
         return ctx.makeImage()
     }
 
+    /// Saydamlık kanalını yok sayan kopya (aynı piksel verisi)
+    static func alfasiz(_ r: CGImage) -> CGImage? {
+        let yeni: CGImageAlphaInfo
+        switch r.alphaInfo {
+        case .last, .premultipliedLast: yeni = .noneSkipLast
+        case .first, .premultipliedFirst: yeni = .noneSkipFirst
+        default: return nil
+        }
+        guard let cs = r.colorSpace, let veri = r.dataProvider else { return nil }
+        let bilgi = (r.bitmapInfo.rawValue & ~CGBitmapInfo.alphaInfoMask.rawValue) | yeni.rawValue
+        return CGImage(width: r.width, height: r.height, bitsPerComponent: r.bitsPerComponent, bitsPerPixel: r.bitsPerPixel,
+                       bytesPerRow: r.bytesPerRow, space: cs, bitmapInfo: CGBitmapInfo(rawValue: bilgi), provider: veri,
+                       decode: r.decode, shouldInterpolate: false, intent: r.renderingIntent)
+    }
+
     /// "foto.jpg" varsa "foto 2.jpg", "foto 3.jpg" ... dener; var olan dosyanın üstüne yazmaz.
     private static let adKilidi = NSLock()
     private static var ayrilanlar = Set<String>()
@@ -184,6 +204,35 @@ final class Cevirici {
             }
         }
         return sonuclar
+    }
+}
+
+// MARK: - TIFF başlığı
+
+enum TIFFBilgi {
+    /// TIFF'teki ek kanalların hepsi "belirsiz" mi (ExtraSamples = 0)? Photoshop spot kanallarını böyle yazar.
+    static func belirsizEkKanal(_ url: URL) -> Bool {
+        guard let d = try? Data(contentsOf: url, options: .alwaysMapped), d.count > 16 else { return false }
+        return d.withUnsafeBytes { ham -> Bool in
+            let b = ham.bindMemory(to: UInt8.self)
+            let le: Bool
+            if b[0] == 0x49 && b[1] == 0x49 { le = true } else if b[0] == 0x4D && b[1] == 0x4D { le = false } else { return false }
+            func u16(_ i: Int) -> Int? { guard i >= 0, i + 2 <= b.count else { return nil }
+                return le ? Int(b[i]) | Int(b[i + 1]) << 8 : Int(b[i]) << 8 | Int(b[i + 1]) }
+            func u32(_ i: Int) -> Int? { guard let a = u16(i), let c = u16(i + 2) else { return nil }
+                return le ? a | c << 16 : a << 16 | c }
+            guard u16(2) == 42, let ifd = u32(4), let n = u16(ifd) else { return false }
+            for k in 0..<n {
+                let e = ifd + 2 + k * 12
+                guard let etiket = u16(e), let adet = u32(e + 4) else { return false }
+                if etiket == 338 && adet > 0 {
+                    let yer = adet <= 2 ? e + 8 : (u32(e + 8) ?? -1)
+                    for j in 0..<adet { guard let v = u16(yer + j * 2), v == 0 else { return false } }
+                    return true
+                }
+            }
+            return false
+        }
     }
 }
 

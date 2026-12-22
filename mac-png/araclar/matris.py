@@ -71,10 +71,16 @@ def psd(yol, mod, planes, derinlik=8, surum=1, rle=True, alfa=False, hizli=False
         f.write(struct.pack(">H", 0)); [f.write(r.tobytes()) for r in raws]
     f.close()
 
+def dogrusal(rgb):  # sRGB -> doğrusal (32 bit belgeler doğrusal saklar)
+    c = rgb.astype(np.float64) / 255
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4).astype(np.float32)
+
 def lab_of(rgb):
     from PIL import ImageCms
     t = ImageCms.buildTransform(ImageCms.createProfile("sRGB"), ImageCms.createProfile("LAB"), "RGB", "LAB")
-    return np.asarray(ImageCms.applyTransform(Image.fromarray(rgb), t))
+    lab = np.asarray(ImageCms.applyTransform(Image.fromarray(rgb), t)).copy()
+    lab[..., 1:] = (lab[..., 1:].astype(np.int8).astype(int) + 128).astype(np.uint8)   # Pillow: işaretli; PSD: +128
+    return lab
 
 # ---------- üretim ----------
 def yap(d, buyuk):
@@ -100,7 +106,7 @@ def yap(d, buyuk):
     # JPEG (JPG Yap bunları atlamalı)
     Image.fromarray(rgb).save(f"{d}/jpg_rgb.jpg", quality=95); kaydet("jpg_rgb.jpg", "rgb", "kayipli", jpg=True)
     Image.fromarray(gri).save(f"{d}/jpg_gri.jpg", quality=95); kaydet("jpg_gri.jpg", "gri", "kayipli", jpg=True)
-    Image.fromarray(cm, "CMYK").save(f"{d}/jpg_cmyk.jpg", quality=95); kaydet("jpg_cmyk.jpg", "cmyk", "cmyk", jpg=True)
+    Image.fromarray(cm, "CMYK").save(f"{d}/jpg_cmyk.jpg", quality=95); kaydet("jpg_cmyk.jpg", "cmyk", "kayipli", jpg=True)
     Image.fromarray(rgb).save(f"{d}/jpg_progresif.jpeg", quality=95, progressive=True); kaydet("jpg_progresif.jpeg", "rgb", "kayipli", jpg=True)
     ex = Image.Exif(); ex[0x0112] = 6   # 90° döndürülmüş: beklenen = döndürülmüş görüntü
     Image.fromarray(np.rot90(rgb, 1)).save(f"{d}/jpg_exif_donuk.jpg", quality=95, exif=ex.tobytes())
@@ -117,8 +123,9 @@ def yap(d, buyuk):
     tifffile.imwrite(f"{d}/tif_rgba16.tif", rgba.astype(np.uint16) * 257, photometric="rgb", compression="zlib", extrasamples=["unassalpha"]); kaydet("tif_rgba16.tif", "rgba", "kayipsiz")
     tifffile.imwrite(f"{d}/tif_gri8.tif", gri, photometric="minisblack", compression="lzw"); kaydet("tif_gri8.tif", "gri", "kayipsiz")
     tifffile.imwrite(f"{d}/tif_gri16.tif", gri.astype(np.uint16) * 257, photometric="minisblack"); kaydet("tif_gri16.tif", "gri", "kayipsiz")
-    tifffile.imwrite(f"{d}/tif_rgb32f.tif", (rgb.astype(np.float32) / 255), photometric="rgb", compression="zlib"); kaydet("tif_rgb32f.tif", "rgb", "float")
+    tifffile.imwrite(f"{d}/tif_rgb32f.tif", dogrusal(rgb), photometric="rgb", compression="zlib"); kaydet("tif_rgb32f.tif", "rgb", "float")
     tifffile.imwrite(f"{d}/tif_cmyk8.tif", cm, photometric="separated", compression="lzw"); kaydet("tif_cmyk8.tif", "cmyk", "cmyk")
+    tifffile.imwrite(f"{d}/_ref/cmyk.tif", cm, photometric="separated")
     tifffile.imwrite(f"{d}/tif_cmyk8_duzlemli.tif", np.moveaxis(cm, -1, 0), photometric="separated", planarconfig="separate"); kaydet("tif_cmyk8_duzlemli.tif", "cmyk", "cmyk")
     tifffile.imwrite(f"{d}/tif_cmyk16.tif", cm.astype(np.uint16) * 257, photometric="separated", compression="lzw"); kaydet("tif_cmyk16.tif", "cmyk", "cmyk")
     tifffile.imwrite(f"{d}/tif_cmyka8.tif", np.dstack([cm, al]), photometric="separated", compression="lzw", extrasamples=["unassalpha"]); kaydet("tif_cmyka8.tif", "cmyka", "cmyk")
@@ -152,14 +159,14 @@ def yap(d, buyuk):
         psd(f"{d}/{uz}_gri16.{uz}", 1, w16([gri]), 16, surum=sur); kaydet(f"{uz}_gri16.{uz}", "gri", "kayipsiz")
         psd(f"{d}/{uz}_gria8.{uz}", 1, [gri, al], surum=sur, alfa=True); kaydet(f"{uz}_gria8.{uz}", "gria", "kayipsiz")
         lab = lab_of(rgb)
-        psd(f"{d}/{uz}_lab8.{uz}", 9, [lab[..., i] for i in range(3)], surum=sur); kaydet(f"{uz}_lab8.{uz}", "rgb", "cmyk")
-        psd(f"{d}/{uz}_rgb32.{uz}", 3, [((p / 255.0) ** 2.2).astype(np.float32) for p in R3], 32, surum=sur, rle=False)
+        psd(f"{d}/{uz}_lab8.{uz}", 9, [lab[..., i] for i in range(3)], surum=sur); kaydet(f"{uz}_lab8.{uz}", "rgb", "kayipli")
+        psd(f"{d}/{uz}_rgb32.{uz}", 3, [dogrusal(p) for p in R3], 32, surum=sur, rle=False)
         kaydet(f"{uz}_rgb32.{uz}", "rgb", "float")
     os.remove(f"{d}/_tmp16.tif") if False else None
     if buyuk:   # dev PSB'ler (kullanıcının bozulma bildirdiği tür)
         BW, BH = 12807, 3203
         brgb, bal = icerik(BW, BH); np.save(f"{d}/_ref/b_rgb.npy", brgb); np.save(f"{d}/_ref/b_al.npy", bal)
-        bcm = cmyk_of(brgb); np.save(f"{d}/_ref/b_cmykrgb.npy", rgb_of_cmyk(bcm).astype(np.float32))
+        bcm = cmyk_of(brgb); tifffile.imwrite(f"{d}/_ref/b_cmyk.tif", bcm, photometric="separated")
         bsp = ((np.arange(BW)[None, :] * 7 + np.arange(BH)[:, None] * 3) % 256).astype(np.uint8)
         BR = [brgb[..., i] for i in range(3)]; BC = [255 - bcm[..., i] for i in range(4)]
         psd(f"{d}/dev_rgb8.psb", 3, BR, surum=2, hizli=True); kaydet("dev_rgb8.psb", "b_rgb", "kayipsiz")
@@ -175,7 +182,7 @@ def kucult(a, boyut):  # a: float HxWxC; BOX ile (CoreGraphics "yüksek kalite" 
 
 def beklenen(d, ref, boyut, jpg, donuk):
     pre = "b_" if ref.startswith("b_") else ""; ref = ref[2:] if pre else ref
-    if ref in ("cmyk", "cmyka"): rgb = np.load(f"{d}/_ref/{pre}cmykrgb.npy").astype(float)
+    if ref in ("cmyk", "cmyka"): rgb = np.asarray(Image.open(f"{d}/_ref/{pre}cmyk_sips.png").convert("RGB")).astype(float)
     elif ref in ("gri", "gria"): g = np.load(f"{d}/_ref/gri.npy").astype(float); rgb = np.dstack([g, g, g])
     else: rgb = np.load(f"{d}/_ref/{pre}rgb.npy").astype(float)
     al = np.load(f"{d}/_ref/{pre}al.npy").astype(float) / 255 if ref in ("rgba", "gria", "cmyka") else np.ones(rgb.shape[:2])
@@ -189,12 +196,13 @@ def beklenen(d, ref, boyut, jpg, donuk):
 
 def olc(d, c, uz, olcek):
     T = json.load(open(f"{d}/_ref/tablo.json")); jpg = uz == "jpg"; hata = 0
-    sinir = {"kayipsiz": (4, 0.98), "kayipli": (9, 0.97), "gif": (22, 0.9), "cmyk": (60, 0.85), "float": (60, 0.85)}
+    sinir = {"kayipsiz": (4, 0.98), "kayipli": (12, 0.93), "gif": (22, 0.9), "cmyk": (6, 0.97), "float": (6, 0.97)}
     for ad, t in sorted(T.items()):
-        kok = os.path.splitext(ad)[0]; yol = f"{c}/{kok}.{uz}"
-        if jpg and t.get("jpg"):
-            ok = not os.path.exists(yol); hata |= not ok
-            print(f"{'GEÇTİ' if ok else 'KALDI'}: {ad:28s} JPG girdisi atlandı"); continue
+        kok, guz = os.path.splitext(ad); yol = f"{c}/{kok}.{uz}"
+        ayni = guz.lower() in ((".jpg", ".jpeg", ".jpe") if jpg else (".png",))
+        if ayni:   # uygulama kendi biçimindeki dosyaları atlar: kopya oluşmamalı
+            ok = not os.path.exists(f"{c}/{kok} 2.{uz}") and not (guz.lower() != f".{uz}" and os.path.exists(yol)); hata |= not ok
+            print(f"{'GEÇTİ' if ok else 'KALDI'}: {ad:28s} kendi biçimi, atlandı"); continue
         if not os.path.exists(yol): print(f"KALDI: {ad:28s} ÇIKTI YOK"); hata = 1; continue
         im = Image.open(yol); W0, H0 = (12807, 3203) if t["ref"].startswith("b_") else (613, 307)
         bek_boyut = (max(1, round(W0 * olcek + 1e-9)), max(1, round(H0 * olcek + 1e-9))) if olcek < 1 else (W0, H0)
@@ -202,7 +210,9 @@ def olc(d, c, uz, olcek):
         if im.size != bek_boyut and not (abs(im.size[0] - bek_boyut[0]) <= 1 and abs(im.size[1] - bek_boyut[1]) <= 1):
             print(f"KALDI: {ad:28s} boyut {im.size} beklenen {bek_boyut}"); hata = 1; continue
         alfa_var = im.mode in ("RGBA", "LA", "PA") or "transparency" in im.info
-        o = np.asarray(im.convert("RGBA")).astype(float)
+        if im.mode.startswith("I"):   # 16 bit gri PNG
+            g16 = np.asarray(im).astype(float) / 257; o = np.dstack([g16, g16, g16, np.full(g16.shape, 255.0)])
+        else: o = np.asarray(im.convert("RGBA")).astype(float)
         bek, bal = beklenen(d, t["ref"], im.size, jpg, False)
         renk = o[..., :3]
         maske = np.ones(renk.shape[:2], bool) if bal is None else bal > 0.9
@@ -229,10 +239,12 @@ def olc(d, c, uz, olcek):
             if m.sum() > 20: bant.append((renk[y0:y0+8] - bek[y0:y0+8])[m].mean(0))
         bant = np.array(bant); dalga = float(np.abs(bant - np.median(bant, 0)).max()) if len(bant) else 0
         en_fark, en_korel = sinir[t["tur"]]
-        if jpg: en_fark, en_korel = en_fark + 8, min(en_korel, 0.95)   # JPG çıktısı kendisi de kayıplı
+        if jpg: en_fark, en_korel = en_fark + 8, min(en_korel, 0.93)   # JPG çıktısı kendisi de kayıplı
+        if olcek < 1: en_fark += 2                                      # küçültme filtresi farkı
+        bant_sinir = 25 if (t["tur"] in ("kayipli", "gif") or olcek < 1 or jpg) else 12   # gerçek bozulmada 50+
         if fark > en_fark: dosya_hata.append(f"ort. renk farkı {fark:.1f}")
         if korel and min(korel) < en_korel: dosya_hata.append(f"kanal korelasyonu {min(korel):.3f}")
-        if dalga > max(12, en_fark * 0.6): dosya_hata.append(f"satır bandı {dalga:.1f}")
+        if dalga > bant_sinir: dosya_hata.append(f"satır bandı {dalga:.1f}")
         ok = not dosya_hata; hata |= not ok
         print(f"{'GEÇTİ' if ok else 'KALDI'}: {ad:28s} {str(im.size):12s} fark {fark:5.1f} korel {min(korel) if korel else 1:.3f} bant {dalga:5.1f} {' / '.join(dosya_hata)}")
     return hata
