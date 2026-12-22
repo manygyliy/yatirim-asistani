@@ -87,8 +87,8 @@ kontrol "mesajlar: rehberdeki ad, düz metin, iOS 16 metni ve fotoğraf" "grep -
 kontrol "WhatsApp: iki sohbet, grup üyesi adı, fotoğraf" "grep -q 'Annem' '$AK/SIFRELI-1/whatsapp/index.html' && grep -q 'Ajans Ekibi' '$AK/SIFRESIZ-1/whatsapp/index.html' && grep -rq '>Mehmet<' '$AK/SIFRESIZ-1/whatsapp/' && ls '$AK/SIFRESIZ-1/whatsapp/ekler/' | grep -q foto1.jpg && cmp -s \"\$(ls '$AK/SIFRELI-1/whatsapp/ekler/'* | head -1)\" \"\$(ls '$AK/SIFRESIZ-1/whatsapp/ekler/'* | head -1)\""
 kontrol "sesli not: tarih ve adıyla, içerik aynı" "[ -f '$AK/SIFRELI-1/sesli/2026-12-15 10.15 Müşteri toplantısı.m4a' ] && [ \"\$(stat -f %z '$AK/SIFRELI-1/sesli/2026-12-15 10.15 Müşteri toplantısı.m4a')\" = 4000 ]"
 kontrol "arama geçmişi: şifreli yedekten Excel, kişi adıyla" "unzip -p '$AK/SIFRELI-1/arama/Arama geçmişi.xlsx' xl/worksheets/sheet1.xml | grep -q 'Ayşe Yılmaz' && unzip -p '$AK/SIFRELI-1/arama/Arama geçmişi.xlsx' xl/worksheets/sheet1.xml | grep -q 'Cevapsız'"
-kontrol "arama geçmişi: şifresiz yedekte olmadığını söylüyor" "'$BIN' --test aktar '$YK' SIFRESIZ-1 arama '$AK/x' | grep -q 'şifreli yedekte'"
-kontrol "yanlış şifre: açıkça söylüyor" "'$BIN' --test aktar '$YK' SIFRELI-1 rehber '$AK/y' yanlis | grep -q 'şifresi yanlış'"
+kontrol "arama geçmişi: şifresiz yedekte olmadığını söylüyor" "{ '$BIN' --test aktar '$YK' SIFRESIZ-1 arama '$AK/x' || true; } | grep -q 'şifreli yedekte'"
+kontrol "yanlış şifre: açıkça söylüyor" "{ '$BIN' --test aktar '$YK' SIFRELI-1 rehber '$AK/y' yanlis || true; } | grep -q 'şifresi yanlış'"
 
 echo "--- Telefon paneli"
 baslat CEBIM_DEMO="$ORN" CEBIM_TEST="bolum:telefon;bekle:1.5;koyu:1;bekle:2.5;koyu:0;bolum:foto;bekle:1;bolum:telefon;cik"
@@ -160,7 +160,7 @@ echo "--- Yedek ve Dışa Aktar sayfaları (sahte yedekleme aracıyla)"
 YK2=$(mktemp -d)/Backup; mkdir -p "$YK2"; IZ=$(mktemp); AK2=$(mktemp -d)
 KIM=00008130-000A1B2C3D4E5F60
 baslat CEBIM_DEMO="$ORN" CEBIM_YEDEK_KLASOR="$YK2" CEBIM_YEDEK_ARACI="$PWD/araclar/sahte_yedek.sh" CEBIM_BIN="$BIN" CEBIM_SAHTE_IZ="$IZ" \
-  CEBIM_AKTAR_KLASOR="$AK2" CEBIM_TEST_SIFRE=deneme123 CEBIM_TEST="bolum:yedek;bekle:0.5;yedekle;bekle:1;bolum:disaaktar;bekle:0.5;aktar:rehber;aktar:whatsapp;bolum:yedek;sifre;bekle:0.5;yedekle;bekle:1;bolum:disaaktar;bekle:0.5;aktar:arama;bekle:0.5;cik"
+  CEBIM_AKTAR_KLASOR="$AK2" CEBIM_TEST_SIFRE=deneme123 CEBIM_TEST="bolum:yedek;bekle:0.5;yedekle;bekle:1;bolum:disaaktar;bekle:0.5;disaaktar:rehber;disaaktar:whatsapp;bolum:yedek;sifre;bekle:0.5;yedekle;bekle:1;bolum:disaaktar;bekle:0.5;disaaktar:arama;bekle:0.5;cik"
 bekle "adim-bitti:bolum:yedek" 300 && cek "yedek-bos"
 bekle "yedek-basladi" && sleep 1.5 && cek "yedek-suruyor"
 bekle "bilgi:Yedek tamamlandı" 300 && sleep 0.5 && cek "yedek-bitti-onay"

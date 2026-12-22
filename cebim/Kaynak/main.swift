@@ -93,7 +93,7 @@ final class TestSurucusu {
             sonra(0.2)
         case "yedekle": ana.yedekleTiklandi()
         case "sifre": ana.sifreTiklandi()
-        case "aktar": ana.aktarBaslat(AktarimTuru(rawValue: arg) ?? .rehber)
+        case "disaaktar": ana.aktarBaslat(AktarimTuru(rawValue: arg) ?? .rehber)
         case "yer":
             ana.yerTuruAyarla(["video": .videolar, "kopya": .kopyalar, "benzer": .benzerler, "bulanik": .bulanik][arg] ?? .videolar)
             bekleYer()
