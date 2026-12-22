@@ -67,7 +67,7 @@ Z5=$(mktemp -d)/zor5; /tmp/v/bin/python araclar/psd_zor.py yap "$Z5"
 for f in "$Z5"/*.png; do kontrol "%50 $(basename "$f") (400x100)" "[ \"\$(boyut '$f')\" = '400 100 ' ]"; done
 
 echo "--- Tam matris (tüm türler × Orijinal/%80/%50/%20, dev PSB'ler dahil)"
-MATRIS_BUYUK=1 araclar/matris.sh "$BIN" png || HATA=1
+MATRIS_BUYUK=1 MATRIS_ORNEK="$PWD/build/ekran" araclar/matris.sh "$BIN" png || HATA=1
 
 calisiyor_mu() { pgrep -f "PNG Yap.app/Contents/MacOS/PNGYap" >/dev/null; }
 mkdir -p build/ekran

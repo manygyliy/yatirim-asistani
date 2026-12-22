@@ -29,6 +29,13 @@ for olcek in 1.0 0.8 0.5 0.2; do
   grep HATA "$D/_log.txt"
   echo "=== Matris: $UZ, ölçek $olcek"
   $PY -I "$A/matris.py" olc "$G" "$D" $UZ $olcek || HATA=1
+  # Göz kontrolü için örnek çıktılar (küçültülmüş kopya)
+  if [ -n "${MATRIS_ORNEK:-}" ] && [ $olcek = 0.5 ]; then
+    mkdir -p "$MATRIS_ORNEK"
+    for k in dev_rgba8_ekkanal dev_cmyk8_spot dev_rgb16 psd_cmyk8_spot psd_lab8 psd_rgb32 tif_cmyk_spot; do
+      [ -f "$D/$k.$UZ" ] && sips -s format png -Z 1000 "$D/$k.$UZ" --out "$MATRIS_ORNEK/ornek-$k.png" >/dev/null 2>&1
+    done
+  fi
   rm -rf "$D"
 done
 exit $HATA

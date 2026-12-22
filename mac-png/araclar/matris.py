@@ -240,7 +240,8 @@ def olc(d, c, uz, olcek):
         bant = np.array(bant); dalga = float(np.abs(bant - np.median(bant, 0)).max()) if len(bant) else 0
         en_fark, en_korel = sinir[t["tur"]]
         if jpg: en_fark, en_korel = en_fark + 8, min(en_korel, 0.93)   # JPG çıktısı kendisi de kayıplı
-        if olcek < 1: en_fark += 2                                      # küçültme filtresi farkı
+        if olcek < 1:   # küçültme filtresi farkı (macOS'un yüksek kaliteli küçültmesi referanstan daha keskin)
+            en_fark += 2 if olcek >= 0.8 else 5; en_korel = min(en_korel, 0.97)
         bant_sinir = 25 if (t["tur"] in ("kayipli", "gif") or olcek < 1 or jpg) else 12   # gerçek bozulmada 50+
         if fark > en_fark: dosya_hata.append(f"ort. renk farkı {fark:.1f}")
         if korel and min(korel) < en_korel: dosya_hata.append(f"kanal korelasyonu {min(korel):.3f}")
