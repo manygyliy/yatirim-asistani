@@ -1,0 +1,30 @@
+name: JPG Yap (Mac uygulaması)
+on:
+  push:
+    branches: [claude/project-thread-vnafoa]
+    paths: ["mac-jpg/Kaynak/**", "mac-jpg/*.sh", "mac-jpg/araclar/**", ".github/workflows/mac-jpg.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  derle:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Derle
+        run: mac-jpg/yap.sh
+      - name: Test
+        run: mac-jpg/test.sh
+      - name: Hazır uygulamayı dala kaydet
+        if: always()
+        run: |
+          mkdir -p mac-jpg/dagitim
+          cp mac-jpg/build/JPG-Yap.zip mac-jpg/dagitim/ || true
+          cp mac-jpg/build/ekran/*.png mac-jpg/dagitim/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mac-jpg/dagitim
+          git commit -m "JPG Yap: derlenmiş uygulama (${GITHUB_SHA::7})" || exit 0
+          git pull --rebase origin ${GITHUB_REF_NAME} || true
+          git push origin HEAD:${GITHUB_REF_NAME}
