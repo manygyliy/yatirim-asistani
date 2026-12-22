@@ -59,7 +59,7 @@ final class TestSurucusu {
             log("secili:\(ana.seciliOgeler.count)")
             sonra(0.8)
         case "gorunum":
-            ana.gorunumAyarla(arg == "ss" ? .ekran : .tumu)
+            ana.bolumAyarla(arg == "ss" ? .ekran : .fotograflar)
             bekleTarama()
         case "silkutusu":
             ana.silKutusu.state = arg == "1" ? .on : .off
@@ -73,6 +73,10 @@ final class TestSurucusu {
         case "koyu":
             NSApp.appearance = NSAppearance(named: arg == "0" ? .aqua : .darkAqua)
             sonra(1.0)
+        case "bolum":
+            ana.bolumAyarla(arg == "foto" ? .fotograflar : arg == "ss" ? .ekran : .telefon)
+            if arg == "ss" { bekleTarama() } else { sonra(2.2) }
+            if arg == "telefon" { DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { self.log("panel-yerlesim:\(ana.panel.yerlesim())") } }
         case "bekle": sonra(Double(arg) ?? 1)
         case "cik": NSApp.terminate(nil)
         default: log("bilinmeyen-adim:\(simdiki)"); sonra(0.1)
@@ -116,6 +120,20 @@ enum KomutSatiri {
             let karar = aday && EkranFotografi.karar(metadata: md, uzanti: uz, genislik: w, yukseklik: h)
             print(karar ? "evet" : "hayir")
             return 0
+        case "md":
+            // MobileDevice altyapısı açılıyor mu
+            print(GercekTelefonBilgisi.kullanilabilir ? "var" : "yok")
+            return 0
+        case "pil":
+            let io: [String: Any] = ["CycleCount": 412, "DesignCapacity": 3274, "NominalChargeCapacity": 2914]
+            let yeni: [String: Any] = ["BatteryData": ["CycleCount": 88, "DesignCapacity": 3561, "MaxCapacity": 3490]]
+            let a = PilHesabi.hesapla(io), b = PilHesabi.hesapla(yeni), c = PilHesabi.hesapla([:])
+            print("a=\(a.saglik ?? -1)/\(a.dongu ?? -1) b=\(b.saglik ?? -1)/\(b.dongu ?? -1) c=\(c.saglik ?? -1)/\(c.dongu ?? -1)")
+            return 0
+        case "model":
+            let o = TelefonOzeti(toplamBayt: 255_900_000_000)
+            print("\(Modeller.ad("iPhone16,1"))|\(Modeller.ad("iPhone18,2"))|\(Modeller.ad("iPhone99,9"))|\(o.etiketKapasite ?? 0)|\(Boyut.yaz(69_000_000_000))|\(Boyut.yaz(850_000_000))")
+            return 0
         case "bilgi":
             // Test için görsel bilgisi: bicim gen yuk yon marka gps tarih saydam kose
             guard a.count >= 2, let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: a[1]) as CFURL, nil),
@@ -147,7 +165,9 @@ final class Uygulama: NSObject, NSApplicationDelegate {
         let kaynak: TelefonKaynagi
         if let demo = env["CEBIM_DEMO"] { kaynak = DemoTelefon(klasor: URL(fileURLWithPath: demo)) } else { kaynak = GercekTelefon() }
         menuKur()
-        let a = AnaPencere(kaynak: kaynak)
+        let bilgi: TelefonBilgisiKaynagi
+        if env["CEBIM_DEMO"] != nil { bilgi = DemoTelefonBilgisi(bos: env["CEBIM_DEMO_BILGI"] == "yok") } else { bilgi = GercekTelefonBilgisi() }
+        let a = AnaPencere(kaynak: kaynak, bilgi: bilgi)
         if let t = TestSurucusu(env) { a.test = t; t.ana = a }
         ana = a
         a.goster()

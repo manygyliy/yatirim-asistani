@@ -23,8 +23,8 @@ jobs:
         if: always()
         run: |
           mkdir -p cebim/dagitim
-          rm -f cebim/dagitim/*.png
-          cp cebim/build/Cebim.zip cebim/dagitim/ || true
+          rm -f cebim/dagitim/*.png cebim/dagitim/Cebim.zip
+          cp cebim/build/Cebim.dmg cebim/dagitim/ || true
           cp cebim/build/ekran/*.png cebim/dagitim/ 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

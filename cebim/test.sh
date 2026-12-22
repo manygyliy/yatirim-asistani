@@ -60,6 +60,28 @@ bekle() { for i in $(seq 1 ${2:-150}); do grep -q -- "$1" "$LOG" 2>/dev/null && 
 cek() { screencapture -x "$EKRAN/$1.png" || echo "  ekran görüntüsü alınamadı: $1"; }
 bitir() { for i in $(seq 1 50); do kill -0 $PID 2>/dev/null || return 0; sleep 0.1; done; kill $PID 2>/dev/null; echo "  (kendisi kapanmadı)"; return 1; }
 
+echo "--- Telefon bilgisi"
+kontrol "MobileDevice altyapısı açılıyor" "[ \"\$('$BIN' --test md)\" = var ]"
+P=$("$BIN" --test pil); echo "  $P"
+kontrol "pil sağlığı hesabı" "[ '$P' = 'a=89/412 b=98/88 c=-1/-1' ]"
+M=$("$BIN" --test model); echo "  $M"
+kontrol "model adı, kapasite, boyut yazımı" "[ '$M' = 'iPhone 15 Pro|iPhone 17 Pro Max|iPhone|256|69 GB|850 MB' ]"
+
+echo "--- Telefon paneli"
+baslat CEBIM_DEMO="$ORN" CEBIM_TEST="bolum:telefon;bekle:1.5;koyu:1;bekle:2.5;koyu:0;bolum:foto;bekle:1;bolum:telefon;cik"
+bekle "adim-bitti:bolum:telefon" 200 && sleep 0.3 && cek "panel"
+bekle "adim-bitti:koyu:1" && sleep 2.2 && cek "panel-koyu"
+bekle "adim-bitti:bolum:foto" && cek "panel-fotograflar"
+kontrol "panel açıldı ve kapandı" "bitir"
+sed 's/^/    /' "$LOG" | grep -E 'panel|bolum'
+kontrol "panelde telefon bilgileri" "grep -q 'panel:ad=Feridun.un iPhone.u bos=69000000000 foto=' '$LOG'"
+Y=$(grep -m1 'panel-yerlesim:' "$LOG" | sed 's/.*panel-yerlesim://'); echo "  yerleşim: $Y"
+ortada() { python3 -c "import sys,re; d=dict(re.findall(r'(\w+)=([-\d.]+)', sys.argv[1])); d={k:float(v) for k,v in d.items()}; sys.exit(0 if abs(d['sol']-d['sag'])<=1.5 and abs(d['yuzdeSol']-d['yuzdeSag'])<=1.5 and d['ust']>=30 and d['alt']>=20 else 1)" "$Y"; }
+kontrol "panel yatayda ortalı, yüzde yazısı telefonun ortasında, kesilme yok" "ortada"
+baslat CEBIM_DEMO="$ORN" CEBIM_DEMO_BILGI=yok CEBIM_TEST="bolum:telefon;bekle:1;cik"
+bekle "adim-bitti:bolum:telefon" 200 && sleep 0.3 && cek "panel-bilgi-yok"
+kontrol "bilgi okunamayınca da panel açılır" "bitir"
+
 echo "--- Bağlantı ekranları"
 for d in araniyor kilitli okunuyor; do
   baslat CEBIM_DEMO="$ORN" CEBIM_DEMO_DURUM=$d CEBIM_TEST="bekle:1.5;cik"
@@ -76,7 +98,7 @@ kill $PID 2>/dev/null; sleep 0.5
 echo "--- Liste, seçim, ekran fotoğrafları, silme, Mac'e alma"
 TEL=$(mktemp -d)/tel; cp -Rp "$ORN" "$TEL"
 AL=$(mktemp -d)/Cebim
-ADIMLAR="bekle:1;sec:3;bekle:1.5;koyu:1;bekle:1.5;koyu:0;gorunum:ss;bekle:1.5;sec:hepsi;bekle:1;sil;gorunum:tumu;bekle:1;silkutusu:1;hedef:$AL;sec:4;aktar;bekle:1;cik"
+ADIMLAR="bolum:foto;bekle:1;sec:3;bekle:1.5;koyu:1;bekle:1.5;koyu:0;gorunum:ss;bekle:1.5;sec:hepsi;bekle:1;sil;gorunum:tumu;bekle:1;silkutusu:1;hedef:$AL;sec:4;aktar;bekle:1;cik"
 baslat CEBIM_DEMO="$TEL" CEBIM_DEMO_ICLOUD=1 CEBIM_DEMO_YAVAS=1 CEBIM_TEST="$ADIMLAR"
 bekle "adim:bekle:1" 120 && sleep 0.6 && cek "liste"
 bekle "adim-bitti:sec:3" && cek "secili"

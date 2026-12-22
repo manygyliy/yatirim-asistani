@@ -99,6 +99,12 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
     let aktarButon = NSButton(title: "Mac'e Al", target: nil, action: nil)
     private let durumKatmani = DurumKatmani(opak: true)
     private let bosKatman = DurumKatmani(opak: false)
+    let kenar = KenarCubugu()
+    let panel = TelefonPaneli()
+    let bilgiKaynagi: TelefonBilgisiKaynagi
+    private(set) var bolum: Bolum = .telefon
+    private let fotoAlani = NSView()
+    private var sonOzet: TelefonOzeti?
 
     // Ekran fotoğrafı taraması
     private(set) var taraniyor = false
@@ -119,13 +125,16 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         set { UserDefaults.standard.set(newValue.path, forKey: "hedefKlasor"); yerGuncelle() }
     }
 
-    init(kaynak: TelefonKaynagi) {
+    init(kaynak: TelefonKaynagi, bilgi: TelefonBilgisiKaynagi) {
         self.kaynak = kaynak
-        pencere = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 980, height: 700),
-                           styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        self.bilgiKaynagi = bilgi
+        pencere = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 720),
+                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
         super.init()
         pencere.title = "Cebim"
-        pencere.minSize = NSSize(width: 760, height: 540)
+        pencere.titlebarAppearsTransparent = true
+        pencere.titleVisibility = .hidden
+        pencere.minSize = NSSize(width: 940, height: 620)
         pencere.isReleasedWhenClosed = false
         pencere.delegate = self
         kur()
@@ -136,8 +145,42 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
     // MARK: Kurulum
 
     private func kur() {
-        let kok = NSView()
-        pencere.contentView = kok
+        let pencereKok = NSView()
+        pencere.contentView = pencereKok
+        let kok = fotoAlani
+        let icerik = NSView()
+        let kenarCizgi = NSBox(); kenarCizgi.boxType = .separator
+        for v in [kenar, kenarCizgi, icerik] as [NSView] { pencereKok.addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
+        for v in [kok, panel] as [NSView] { icerik.addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
+        NSLayoutConstraint.activate([
+            kenar.leadingAnchor.constraint(equalTo: pencereKok.leadingAnchor),
+            kenar.topAnchor.constraint(equalTo: pencereKok.topAnchor),
+            kenar.bottomAnchor.constraint(equalTo: pencereKok.bottomAnchor),
+            kenar.widthAnchor.constraint(equalToConstant: 200),
+            kenarCizgi.leadingAnchor.constraint(equalTo: kenar.trailingAnchor),
+            kenarCizgi.topAnchor.constraint(equalTo: pencereKok.topAnchor),
+            kenarCizgi.bottomAnchor.constraint(equalTo: pencereKok.bottomAnchor),
+            kenarCizgi.widthAnchor.constraint(equalToConstant: 1),
+            icerik.leadingAnchor.constraint(equalTo: kenarCizgi.trailingAnchor),
+            icerik.trailingAnchor.constraint(equalTo: pencereKok.trailingAnchor),
+            icerik.topAnchor.constraint(equalTo: pencereKok.topAnchor),
+            icerik.bottomAnchor.constraint(equalTo: pencereKok.bottomAnchor),
+            kok.leadingAnchor.constraint(equalTo: icerik.leadingAnchor), kok.trailingAnchor.constraint(equalTo: icerik.trailingAnchor),
+            kok.topAnchor.constraint(equalTo: icerik.topAnchor), kok.bottomAnchor.constraint(equalTo: icerik.bottomAnchor),
+            panel.leadingAnchor.constraint(equalTo: icerik.leadingAnchor), panel.trailingAnchor.constraint(equalTo: icerik.trailingAnchor),
+            panel.topAnchor.constraint(equalTo: icerik.topAnchor), panel.bottomAnchor.constraint(equalTo: icerik.bottomAnchor),
+        ])
+        kenar.secildi = { [weak self] b in self?.bolumAyarla(b) }
+        panel.fotograflaraGit = { [weak self] in self?.bolumAyarla(.fotograflar) }
+        panel.ekranaGit = { [weak self] in self?.bolumAyarla(.ekran) }
+        bilgiKaynagi.degisti = { [weak self] o in self?.panelGuncelle(ozet: o) }
+        icerik.addSubview(durumKatmani); durumKatmani.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            durumKatmani.topAnchor.constraint(equalTo: icerik.topAnchor),
+            durumKatmani.leadingAnchor.constraint(equalTo: icerik.leadingAnchor),
+            durumKatmani.trailingAnchor.constraint(equalTo: icerik.trailingAnchor),
+            durumKatmani.bottomAnchor.constraint(equalTo: icerik.bottomAnchor),
+        ])
 
         // Üst çubuk
         telefonSimge.image = NSImage(systemSymbolName: "iphone", accessibilityDescription: nil)
@@ -153,6 +196,7 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         gorunumSecici.selectedSegment = 0
         gorunumSecici.target = self; gorunumSecici.action = #selector(gorunumDegisti)
         gorunumSecici.segmentStyle = .rounded
+        gorunumSecici.isHidden = true
         tumunuSecButon.bezelStyle = .rounded
         tumunuSecButon.target = self; tumunuSecButon.action = #selector(tumunuSec)
         for v in [telefonSimge, adYigin, gorunumSecici, tumunuSecButon] as [NSView] { ust.addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
@@ -246,11 +290,6 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
             silButon.centerYAnchor.constraint(equalTo: alt.centerYAnchor),
         ])
 
-        let imza = NSTextField(labelWithString: "Powered by Feridun Akgüngör")
-        imza.font = .systemFont(ofSize: 10)
-        imza.textColor = .tertiaryLabelColor
-        imza.alignment = .center
-
         let cizgi1 = NSBox(); cizgi1.boxType = .separator
         let cizgi2 = NSBox(); cizgi2.boxType = .separator
         let yigin = NSStackView(views: [ust, cizgi1, uyariSarici, kaydirma, cizgi2, alt])
@@ -258,32 +297,52 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         kaydirma.setContentHuggingPriority(.defaultLow, for: .vertical)
         kaydirma.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
 
-        for v in [yigin, imza, bosKatman, durumKatmani] as [NSView] { kok.addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
+        for v in [yigin, bosKatman] as [NSView] { kok.addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
         NSLayoutConstraint.activate([
-            yigin.topAnchor.constraint(equalTo: kok.topAnchor),
+            yigin.topAnchor.constraint(equalTo: kok.topAnchor, constant: 28),
             yigin.leadingAnchor.constraint(equalTo: kok.leadingAnchor),
             yigin.trailingAnchor.constraint(equalTo: kok.trailingAnchor),
-            yigin.bottomAnchor.constraint(equalTo: imza.topAnchor),
-            imza.leadingAnchor.constraint(equalTo: kok.leadingAnchor),
-            imza.trailingAnchor.constraint(equalTo: kok.trailingAnchor),
-            imza.bottomAnchor.constraint(equalTo: kok.bottomAnchor, constant: -6),
-            imza.heightAnchor.constraint(equalToConstant: 14),
-            durumKatmani.topAnchor.constraint(equalTo: kok.topAnchor),
-            durumKatmani.leadingAnchor.constraint(equalTo: kok.leadingAnchor),
-            durumKatmani.trailingAnchor.constraint(equalTo: kok.trailingAnchor),
-            durumKatmani.bottomAnchor.constraint(equalTo: imza.topAnchor, constant: -4),
+            yigin.bottomAnchor.constraint(equalTo: kok.bottomAnchor),
             bosKatman.topAnchor.constraint(equalTo: kaydirma.topAnchor),
             bosKatman.leadingAnchor.constraint(equalTo: kaydirma.leadingAnchor),
             bosKatman.trailingAnchor.constraint(equalTo: kaydirma.trailingAnchor),
             bosKatman.bottomAnchor.constraint(equalTo: kaydirma.bottomAnchor),
         ])
         yerGuncelle()
+        bolumAyarla(.telefon)
         arayuzGuncelle()
+    }
+
+    // MARK: Bölümler
+
+    func bolumAyarla(_ b: Bolum) {
+        bolum = b
+        kenar.sec(b)
+        panel.isHidden = b != .telefon
+        fotoAlani.isHidden = b == .telefon
+        if b != .telefon { gorunumAyarla(b == .ekran ? .ekran : .tumu) }
+        if b == .telefon { panelGuncelle(ozet: sonOzet); bilgiKaynagi.yenile() }
+        test?.log("bolum:\(b)")
+    }
+
+    func panelGuncelle(ozet: TelefonOzeti?) {
+        sonOzet = ozet
+        let liste = kaynak.ogeler
+        var medya = MedyaOzeti()
+        medya.hazir = { if case .hazir = kaynak.durum { return true }; return false }()
+        medya.foto = liste.filter { $0.tur == .foto }.count
+        medya.video = liste.filter { $0.tur == .video }.count
+        medya.bayt = liste.reduce(0) { $0 + $1.boyut }
+        medya.ekran = liste.allSatisfy({ $0.ekranFotografi != nil }) ? liste.filter { $0.ekranFotografi == true }.count : nil
+        let ad: String? = { if case .hazir(let a) = kaynak.durum { return a }; return nil }()
+        panel.goster(ozet: ozet, medya: medya, yedekAd: ad)
+        test?.log("panel:ad=\(ozet?.ad ?? ad ?? "-") bos=\(ozet?.bosBayt.map { String($0) } ?? "-") foto=\(medya.foto) video=\(medya.video) ekran=\(medya.ekran.map { String($0) } ?? "-")")
     }
 
     func goster() {
         pencere.makeKeyAndOrderFront(nil)
         kaynak.basla()
+        bilgiKaynagi.basla()
         test?.log("pencere:\(pencere.windowNumber)")
     }
 
@@ -298,6 +357,7 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
     func ogelerDegisti() {
         if gorunum == .ekran { taramaBaslat() }
         listeyiYenile()
+        panelGuncelle(ozet: sonOzet)
     }
 
     private func arayuzGuncelle() {
@@ -314,6 +374,7 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         case .hazir(let ad):
             durumKatmani.isHidden = true
             adEtiket.stringValue = ad
+            panelGuncelle(ozet: sonOzet)
         }
         let hazir: Bool = { if case .hazir = kaynak.durum { return true }; return false }()
         ust.isHidden = false
@@ -476,6 +537,7 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
             if taramaCalisan == 0 && taraniyor {
                 taraniyor = false
                 listeyiYenile()
+                panelGuncelle(ozet: sonOzet)
                 test?.log("ss-bitti:" + ekranAdlari())
             }
             return
