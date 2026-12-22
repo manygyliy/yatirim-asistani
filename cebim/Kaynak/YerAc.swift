@@ -59,13 +59,19 @@ enum Gorsel {
             ctx.draw(cg, in: CGRect(x: 0, y: 0, width: 1, height: 1))
             return true
         }
-        return tamam ? (UInt32(p[0]) << 16) | (UInt32(p[1]) << 8) | UInt32(p[2]) : nil
+        guard tamam else { return nil }
+        let r = UInt32(p[0]) << 16, g = UInt32(p[1]) << 8, b = UInt32(p[2])
+        return r | g | b
     }
 
     static func renkFarki(_ a: UInt32?, _ b: UInt32?) -> Int {
         guard let a = a, let b = b else { return 0 }
-        let d = [16, 8, 0].map { abs(Int((a >> UInt32($0)) & 0xff) - Int((b >> UInt32($0)) & 0xff)) }
-        return d.max() ?? 0
+        var enCok = 0
+        for kaydir: UInt32 in [16, 8, 0] {
+            let x = Int((a >> kaydir) & 0xff), y = Int((b >> kaydir) & 0xff)
+            enCok = max(enCok, abs(x - y))
+        }
+        return enCok
     }
 
     private static func gri(_ cg: CGImage, _ w: Int, _ h: Int) -> [UInt8]? {
