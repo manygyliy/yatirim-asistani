@@ -61,7 +61,7 @@ final class HucreGorunum: NSView {
         resim.cornerRadius = 6
         layer?.addSublayer(resim)
         golge.colors = [NSColor.clear.cgColor, NSColor.black.withAlphaComponent(0.55).cgColor]
-        golge.startPoint = CGPoint(x: 0.5, y: 1); golge.endPoint = CGPoint(x: 0.5, y: 0)
+        golge.startPoint = CGPoint(x: 0.5, y: 0); golge.endPoint = CGPoint(x: 0.5, y: 1)  // katman ters (flipped): 0 üst
         resim.addSublayer(golge)
 
         videoIkon.image = NSImage(systemSymbolName: "video.fill", accessibilityDescription: "video")

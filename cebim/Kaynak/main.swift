@@ -179,12 +179,7 @@ final class Uygulama: NSObject, NSApplicationDelegate {
         NSApp.windowsMenu = pen
     }
 
-    @objc func hakkinda() {
-        let yazi = NSAttributedString(string: "Powered by Feridun Akgüngör", attributes: [
-            .font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor,
-            .paragraphStyle: { let p = NSMutableParagraphStyle(); p.alignment = .center; return p }()])
-        NSApp.orderFrontStandardAboutPanel(options: [.credits: yazi])
-    }
+    @objc func hakkinda() { NSApp.orderFrontStandardAboutPanel(nil) }
 }
 
 let argumanlar = CommandLine.arguments

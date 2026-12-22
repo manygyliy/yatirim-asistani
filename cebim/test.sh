@@ -38,7 +38,8 @@ kontrol "konum korunur" "bilgi '$J' | grep -q 'gps=40.99'"
 kontrol "çekim tarihi korunur" "bilgi '$J' | grep -q 'tarih=2026:12:10'"
 kontrol "dosya tarihi fotoğrafın tarihi" "[ \"\$(stat -f %m '$J')\" = 1765000000 ]"
 K=$(stat -f %z "$J"); echo "  jpg boyutu: $K bayt"
-kontrol "yüksek kalite (çok küçük değil)" "[ $K -gt 60000 ]"
+sips -s format jpeg -s formatOptions 50 "$ORN/IMG_1001.HEIC" --out /tmp/q50.jpg >/dev/null; K50=$(stat -f %z /tmp/q50.jpg); echo "  %50 kalite: $K50 bayt"
+kontrol "yüksek kalite (orta kaliteden en az 1,4 kat büyük)" "[ $K -gt \$((K50 * 14 / 10)) ]"
 J=$("$BIN" --test donustur "$ORN/IMG_1003.HEIC" "$OUT")
 kontrol "döndürme bilgisi korunur" "bilgi '$J' | grep -q 'yon=6'"
 J=$("$BIN" --test donustur "$ORN/IMG_1009.JPG" "$OUT")
@@ -73,7 +74,7 @@ kontrol "gerçek modda çökmeden açık kalır" "kill -0 $PID"
 kill $PID 2>/dev/null; sleep 0.5
 
 echo "--- Liste, seçim, ekran fotoğrafları, silme, Mac'e alma"
-TEL=$(mktemp -d)/tel; cp -R "$ORN" "$TEL"
+TEL=$(mktemp -d)/tel; cp -Rp "$ORN" "$TEL"
 AL=$(mktemp -d)/Cebim
 ADIMLAR="bekle:1;sec:3;bekle:1.5;koyu:1;bekle:1.5;koyu:0;gorunum:ss;bekle:1.5;sec:hepsi;bekle:1;sil;gorunum:tumu;bekle:1;silkutusu:1;hedef:$AL;sec:4;aktar;bekle:1;cik"
 baslat CEBIM_DEMO="$TEL" CEBIM_DEMO_ICLOUD=1 CEBIM_DEMO_YAVAS=1 CEBIM_TEST="$ADIMLAR"

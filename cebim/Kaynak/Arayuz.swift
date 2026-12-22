@@ -684,7 +684,7 @@ final class BeklemePenceresi {
 
     func ayarla(_ yuzde: Double?, _ metin: String) {
         if let y = yuzde {
-            if cubuk.isIndeterminate { cubuk.isIndeterminate = false; cubuk.stopAnimation(nil) }
+            if cubuk.isIndeterminate { cubuk.stopAnimation(nil); cubuk.isIndeterminate = false }
             cubuk.doubleValue = y
         } else if !cubuk.isIndeterminate {
             cubuk.isIndeterminate = true; cubuk.startAnimation(nil)
