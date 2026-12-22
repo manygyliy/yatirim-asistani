@@ -8,6 +8,8 @@
 	<key>CFBundleExecutable</key><string>PNGYap</string>
 	<key>CFBundleIdentifier</key><string>com.feridunakgungor.pngyap</string>
 	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundleIconName</key><string>AppIcon</string>
+	<key>LSUIElement</key><true/>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>1.0</string>
@@ -22,6 +24,20 @@
 	<key>NSDownloadsFolderUsageDescription</key><string>PNG dosyalarını görsellerin yanına kaydetmek için.</string>
 	<key>NSRemovableVolumesUsageDescription</key><string>PNG dosyalarını görsellerin yanına kaydetmek için.</string>
 	<key>NSNetworkVolumesUsageDescription</key><string>PNG dosyalarını görsellerin yanına kaydetmek için.</string>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key><string>com.adobe.photoshop-large-image</string>
+			<key>UTTypeDescription</key><string>Photoshop Büyük Belge</string>
+			<key>UTTypeConformsTo</key>
+			<array><string>public.image</string><string>public.data</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array><string>psb</string></array>
+			</dict>
+		</dict>
+	</array>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -33,7 +49,15 @@
 				<string>public.image</string>
 				<string>com.adobe.photoshop-image</string>
 				<string>org.webmproject.webp</string>
+				<string>com.adobe.photoshop-large-image</string>
 			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key><string>Photoshop Büyük Belge</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
+			<key>CFBundleTypeExtensions</key>
+			<array><string>psb</string><string>psd</string></array>
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key><string>Klasör</string>

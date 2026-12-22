@@ -42,6 +42,7 @@ final class Cevirici {
         let uz = url.pathExtension.lowercased()
         if uz.isEmpty || atlanacakUzantilar.contains(uz) { return false }
         if (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) != true { return false }
+        if uz == "psd" || uz == "psb" { return true }
         if let tip = UTType(filenameExtension: uz), tip.conforms(to: .image) { return true }
         // Tanınmayan uzantı: ImageIO açabiliyorsa yine de dene
         if let src = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetType(src) != nil {
@@ -50,19 +51,24 @@ final class Cevirici {
         return false
     }
 
+    /// Test için: PSD/PSB'yi her zaman kendi okuyucumuzla oku
+    static let kendiPSD = ProcessInfo.processInfo.environment["PNGYAP_KENDI_PSD"] == "1"
+
     static func cevir(_ url: URL) -> Sonuc {
         let secenek = [kCGImageSourceShouldCache: false] as CFDictionary
-        guard let src = CGImageSourceCreateWithURL(url as CFURL, secenek),
-              CGImageSourceGetCount(src) > 0 else {
-            return .hata(url, "açılamadı")
+        let psdMi = PSDOkuyucu.imzaVarMi(url)
+        var src: CGImageSource?
+        if !(psdMi && kendiPSD) {
+            src = CGImageSourceCreateWithURL(url as CFURL, secenek)
+            if let s = src, CGImageSourceGetCount(s) == 0 { src = nil }
         }
-        let ozellik = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any] ?? [:]
+        let ozellik = src.flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] } ?? [:]
         let w = (ozellik[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue ?? 0
         let h = (ozellik[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue ?? 0
         let yon = (ozellik[kCGImagePropertyOrientation] as? NSNumber)?.intValue ?? 1
 
         var resimOpt: CGImage?
-        if yon != 1 && w > 0 && h > 0 {
+        if let src = src, yon != 1 && w > 0 && h > 0 {
             // Fotoğraftaki döndürme bilgisini görüntüye uygula
             let o: [CFString: Any] = [
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -72,8 +78,12 @@ final class Cevirici {
             ]
             resimOpt = CGImageSourceCreateThumbnailAtIndex(src, 0, o as CFDictionary)
         }
-        if resimOpt == nil { resimOpt = CGImageSourceCreateImageAtIndex(src, 0, nil) }
-        guard var resim = resimOpt else { return .hata(url, "görüntü okunamadı") }
+        if resimOpt == nil, let src = src { resimOpt = CGImageSourceCreateImageAtIndex(src, 0, nil) }
+        // macOS okuyamazsa (ör. PSB) Photoshop dosyasının birleşik görüntüsünü kendimiz oku
+        if resimOpt == nil && psdMi { resimOpt = PSDOkuyucu.oku(url) }
+        guard var resim = resimOpt else {
+            return .hata(url, psdMi ? "okunamadı (dosya \"Uyumluluğu en üst düzeye çıkar\" ile kaydedilmemiş olabilir)" : "açılamadı")
+        }
 
         // PNG yalnızca RGB ve gri tonlamayı destekler; CMYK, Lab vb. renk uzaylarını sRGB'ye çevir
         let model = resim.colorSpace?.model ?? .unknown
@@ -193,7 +203,9 @@ final class BirakmaAlani: NSView {
 // MARK: - Uygulama
 
 final class Uygulama: NSObject, NSApplicationDelegate {
-    var pencere: NSWindow!
+    var pencere: NSWindow?
+    /// İkona bırakılarak açıldıysa: pencere yok, Dock'ta görünmez, iş bitince kapanır
+    var arkaPlan = false
     let baslik = NSTextField(labelWithString: "Görselleri ya da klasörleri buraya bırak")
     let altYazi = NSTextField(labelWithString: "JPG, PSD, TIFF, HEIC, WebP… yanlarına PNG olarak kaydedilir")
     let durum = NSTextField(labelWithString: "")
@@ -204,11 +216,27 @@ final class Uygulama: NSObject, NSApplicationDelegate {
     var hazir = false
 
     func applicationDidFinishLaunching(_ n: Notification) {
-        menuKur()
-        pencereKur()
-        NSApp.activate(ignoringOtherApps: true)
         hazir = true
-        if !bekleyen.isEmpty { let b = bekleyen; bekleyen = []; isle(b) }
+        if !bekleyen.isEmpty {
+            arkaPlan = true
+            let b = bekleyen; bekleyen = []; isle(b)
+        } else {
+            normalAc()
+        }
+    }
+
+    /// Uygulamaya tıklanarak açıldığında: Dock simgesi, menü ve pencere
+    func normalAc() {
+        arkaPlan = false
+        NSApp.setActivationPolicy(.regular)
+        if pencere == nil { menuKur(); pencereKur() } else { pencere?.makeKeyAndOrderFront(nil) }
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    // Arka planda çevirirken simgeye tıklanırsa pencereyi aç
+    func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        normalAc()
+        return false
     }
 
     // Uygulama ikonuna ya da Dock'a bırakılan dosyalar
@@ -240,7 +268,7 @@ final class Uygulama: NSObject, NSApplicationDelegate {
     }
 
     func pencereKur() {
-        pencere = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 340),
+        let pencere = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 340),
                            styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
         pencere.title = "PNG Yap"
         pencere.isReleasedWhenClosed = false
@@ -293,6 +321,7 @@ final class Uygulama: NSObject, NSApplicationDelegate {
 
         pencere.center()
         pencere.makeKeyAndOrderFront(nil)
+        self.pencere = pencere
     }
 
     @objc func hakkinda() {
@@ -311,13 +340,15 @@ final class Uygulama: NSObject, NSApplicationDelegate {
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
         panel.prompt = "PNG Yap"
-        panel.beginSheetModal(for: pencere) { [weak self] r in
+        let tamamla: (NSApplication.ModalResponse) -> Void = { [weak self] r in
             if r == .OK { self?.isle(panel.urls) }
         }
+        if let pencere = pencere { panel.beginSheetModal(for: pencere, completionHandler: tamamla) }
+        else { tamamla(panel.runModal()) }
     }
 
     func isle(_ urls: [URL]) {
-        if pencere != nil && !pencere.isVisible { pencere.makeKeyAndOrderFront(nil) }
+        if !arkaPlan, let p = pencere, !p.isVisible { p.makeKeyAndOrderFront(nil) }
         if calisiyor { bekleyen += urls; return }
         calisiyor = true
         secButonu.isEnabled = false
@@ -370,10 +401,22 @@ final class Uygulama: NSObject, NSApplicationDelegate {
             durum.stringValue = "\(tamam) görsel PNG yapıldı, \(hatalar.count) tanesi yapılamadı"
             let a = NSAlert()
             a.messageText = "\(hatalar.count) görsel çevrilemedi"
-            a.informativeText = hatalar.prefix(12).joined(separator: "\n") + (hatalar.count > 12 ? "\n…" : "")
-            a.beginSheetModal(for: pencere)
+            a.informativeText = (tamam > 0 ? "\(tamam) görsel PNG yapıldı.\n\n" : "")
+                + hatalar.prefix(12).joined(separator: "\n") + (hatalar.count > 12 ? "\n…" : "")
+            if !arkaPlan, let p = pencere {
+                a.beginSheetModal(for: p)
+            } else {
+                NSApp.activate(ignoringOtherApps: true)
+                a.runModal()
+            }
         }
-        if !bekleyen.isEmpty { let b = bekleyen; bekleyen = []; isle(b) }
+        if !bekleyen.isEmpty { let b = bekleyen; bekleyen = []; isle(b); return }
+        if arkaPlan {
+            // Ses bitsin, sonra kapan (bu arada yeni görsel bırakılırsa onları da çevir)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                if self.arkaPlan && !self.calisiyor && self.bekleyen.isEmpty { NSApp.terminate(nil) }
+            }
+        }
     }
 }
 
@@ -400,5 +443,4 @@ if argumanlar.first == "--cli" {
 let app = NSApplication.shared
 let temsilci = Uygulama()
 app.delegate = temsilci
-app.setActivationPolicy(.regular)
 app.run()

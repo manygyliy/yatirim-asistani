@@ -32,20 +32,39 @@ kontrol "kaynak.png'ye dokunulmaz (kopya yok)" "[ ! -f '$T/kaynak 2.png' ]"
 kontrol "üstüne yazmaz, 'ornek 2.png' yapar" "[ -f '$T/ornek 2.png' ]"
 kontrol "orijinaller duruyor" "[ -f '$T/ornek.jpg' ] && [ -f '$T/cmyk.jpg' ]"
 
-echo "--- Uygulama (ikonuna bırakma) testi"
-G=$(mktemp -d)/t2; cp -R test-gorselleri "$G"
-sips -s format jpeg "$G/kaynak.png" --out "$G/foto.jpg" >/dev/null
-open -a "$APP" "$G/foto.jpg" "$G/saydam.webp"
-for i in $(seq 1 30); do [ -f "$G/foto.png" ] && [ -f "$G/saydam.png" ] && break; sleep 1; done
-kontrol "dosya bırakınca çevirir" "[ -f '$G/foto.png' ] && [ -f '$G/saydam.png' ]"
-open -a "$APP" "$G/alt-klasor"
-for i in $(seq 1 20); do [ -f "$G/alt-klasor/donuk.png" ] && break; sleep 1; done
-kontrol "klasör bırakınca çevirir" "[ -f '$G/alt-klasor/donuk.png' ]"
-sleep 2
+echo "--- PSB / PSD testi"
+python3 -m venv /tmp/v >/dev/null && /tmp/v/bin/pip -q install pillow >/dev/null
+P=$(mktemp -d)/psb; cp -R test-psb "$P"
+"$BIN" --cli "$P"; kontrol "psb cli (macOS okuyucusu önce)" "[ $? -eq 0 ]"
+/tmp/v/bin/python araclar/psb_kontrol.py "$P" || HATA=1
+rm -f "$P"/*.png
+echo "  (kendi okuyucumuzla)"
+PNGYAP_KENDI_PSD=1 "$BIN" --cli "$P"; kontrol "psb cli (kendi okuyucu)" "[ $? -eq 0 ]"
+/tmp/v/bin/python araclar/psb_kontrol.py "$P" || HATA=1
+
+calisiyor_mu() { pgrep -f "PNG Yap.app/Contents/MacOS/PNGYap" >/dev/null; }
 mkdir -p build/ekran
+
+echo "--- İkona bırakma testi (pencere açmadan)"
+G=$(mktemp -d)/t2; cp -R test-gorselleri "$G"; cp test-psb/renk.psb "$G/"
+sips -s format jpeg "$G/kaynak.png" --out "$G/foto.jpg" >/dev/null
+open -a "$APP" "$G/foto.jpg" "$G/saydam.webp" "$G/renk.psb"
+sleep 0.4; screencapture -x build/ekran/birakirken.png || true
+for i in $(seq 1 30); do [ -f "$G/foto.png" ] && [ -f "$G/saydam.png" ] && [ -f "$G/renk.png" ] && break; sleep 0.5; done
+kontrol "dosya bırakınca çevirir (psb dahil)" "[ -f '$G/foto.png' ] && [ -f '$G/saydam.png' ] && [ -f '$G/renk.png' ]"
+for i in $(seq 1 20); do calisiyor_mu || break; sleep 0.5; done
+kontrol "iş bitince kendini kapatır" "! calisiyor_mu"
+open -a "$APP" "$G/alt-klasor"
+for i in $(seq 1 20); do [ -f "$G/alt-klasor/donuk.png" ] && break; sleep 0.5; done
+kontrol "klasör bırakınca çevirir" "[ -f '$G/alt-klasor/donuk.png' ]"
+for i in $(seq 1 20); do calisiyor_mu || break; sleep 0.5; done
+kontrol "klasörden sonra da kapanır" "! calisiyor_mu"
+
+echo "--- Tıklayıp açma testi (pencere açılır)"
+open "$APP"; sleep 3
+kontrol "tıklayınca açık kalır" "calisiyor_mu"
 screencapture -x build/ekran/pencere.png || echo "ekran görüntüsü alınamadı"
-osascript -e 'tell application "PNG Yap" to activate' -e 'delay 1' \
-  -e 'tell application "System Events" to tell process "PNG Yap" to click menu item "PNG Yap Hakkında" of menu 1 of menu bar item 2 of menu bar 1' 2>&1 || true
+osascript -e 'tell application "System Events" to tell process "PNG Yap" to click menu item "PNG Yap Hakkında" of menu 1 of menu bar item 2 of menu bar 1' 2>&1 || true
 sleep 1
 screencapture -x build/ekran/hakkinda.png || true
 osascript -e 'quit app "PNG Yap"' || true
