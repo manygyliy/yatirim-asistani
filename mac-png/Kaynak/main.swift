@@ -319,7 +319,7 @@ final class Uygulama: NSObject, NSApplicationDelegate {
         alan.birakildi = { [weak self] u in guard let self = self else { return }; self.isle(u, olcek: self.seciliOlcek) }
         icerik.addSubview(alan)
 
-        let ikon = NSImageView(frame: NSRect(x: 172, y: 120, width: 96, height: 96))
+        let ikon = NSImageView(frame: NSRect(x: (404 - 96) / 2, y: 120, width: 96, height: 96))
         ikon.image = NSApp.applicationIconImage
         ikon.unregisterDraggedTypes()
         alan.addSubview(ikon)

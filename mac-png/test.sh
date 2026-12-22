@@ -80,6 +80,11 @@ echo "--- Tıklayıp açma testi (pencere açılır)"
 open "$APP"; sleep 3
 kontrol "tıklayınca açık kalır" "calisiyor_mu"
 screencapture -x build/ekran/pencere.png || echo "ekran görüntüsü alınamadı"
+osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true' 2>&1 || true
+sleep 2
+screencapture -x build/ekran/pencere-koyu.png || true
+osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false' 2>&1 || true
+sleep 1
 osascript -e 'tell application "System Events" to tell process "PNG Yap" to click menu item "PNG Yap Hakkında" of menu 1 of menu bar item 2 of menu bar 1' 2>&1 || true
 sleep 1
 screencapture -x build/ekran/hakkinda.png || true
