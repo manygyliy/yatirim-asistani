@@ -651,8 +651,10 @@ final class BeklemePenceresi {
         ayrinti.font = .systemFont(ofSize: 11)
         ayrinti.textColor = .secondaryLabelColor
         ayrinti.lineBreakMode = .byTruncatingMiddle
-        cubuk.style = .bar; cubuk.minValue = 0; cubuk.maxValue = 100; cubuk.isIndeterminate = true
-        cubuk.startAnimation(nil)
+        cubuk.style = .bar; cubuk.minValue = 0; cubuk.maxValue = 100
+        // Mac'e alırken yüzde gösterilir; silerken telefon yüzde vermez
+        cubuk.isIndeterminate = !durdurulabilir
+        if !durdurulabilir { cubuk.startAnimation(nil) }
         durdurButon.bezelStyle = .rounded
         durdurButon.target = self; durdurButon.action = #selector(durdurTiklandi)
         durdurButon.isHidden = !durdurulabilir
