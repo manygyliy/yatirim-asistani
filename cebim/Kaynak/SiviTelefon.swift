@@ -111,7 +111,7 @@ final class SiviTelefon: NSView {
         cerceve.path = dis
         cerceve.fillColor = nil
         cerceve.lineWidth = kenarKalinlik
-        cerceve.shadowOpacity = 0.18; cerceve.shadowRadius = 22; cerceve.shadowOffset = CGSize(width: 0, height: -14)
+        cerceve.shadowOpacity = 0.12; cerceve.shadowRadius = 14; cerceve.shadowOffset = CGSize(width: 0, height: -10)
         let ic = b.insetBy(dx: kenarKalinlik, dy: kenarKalinlik)
         icKap.frame = ic
         maske.path = CGPath(roundedRect: CGRect(origin: .zero, size: ic.size), cornerWidth: yaricap - kenarKalinlik,

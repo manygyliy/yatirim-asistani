@@ -74,6 +74,10 @@ final class KenarCubugu: NSView {
         imza.textColor = Renk.ucuncul
         let yigin = NSStackView(views: ogeler)
         yigin.orientation = .vertical; yigin.alignment = .width; yigin.spacing = 2
+        for o in ogeler {
+            o.setContentHuggingPriority(.defaultLow, for: .horizontal)
+            o.widthAnchor.constraint(equalTo: yigin.widthAnchor).isActive = true
+        }
         for v in [baslik, yigin, imza] as [NSView] { addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
         NSLayoutConstraint.activate([
             baslik.topAnchor.constraint(equalTo: topAnchor, constant: 48),
