@@ -370,7 +370,8 @@ final class Uygulama: NSObject, NSApplicationDelegate {
                                                           .foregroundColor: NSColor.labelColor])
         let p = NSMutableParagraphStyle(); p.alignment = .center
         yazi.addAttribute(.paragraphStyle, value: p, range: NSRange(location: 0, length: yazi.length))
-        NSApp.orderFrontStandardAboutPanel(options: [.credits: yazi])
+        let surum = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: yazi, .applicationVersion: surum, .version: ""])
         NSApp.activate(ignoringOtherApps: true)
     }
 
