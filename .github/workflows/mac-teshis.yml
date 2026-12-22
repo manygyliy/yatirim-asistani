@@ -1,0 +1,19 @@
+name: Mac görsel teşhis
+on:
+  push:
+    branches: [claude/project-thread-vnafoa]
+    paths: ["mac-jpg/teshis/**", ".github/workflows/mac-teshis.yml"]
+  workflow_dispatch:
+jobs:
+  teshis:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: mac-jpg/yap.sh > /dev/null
+      - run: mac-png/yap.sh > /dev/null
+      - run: mac-jpg/teshis/calistir.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: teshis
+          path: mac-jpg/build/teshis
