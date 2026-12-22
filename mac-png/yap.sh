@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 OUT=build
 APP="$OUT/PNG Yap.app"
 rm -rf "$OUT"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-sw_vers; xcodebuild -version | head -1
+sw_vers; xcodebuild -version || true
 for a in arm64 x86_64; do
   swiftc -O -swift-version 5 -target "$a-apple-macos12.0" Kaynak/main.swift Kaynak/PSDOkuyucu.swift -o "$OUT/PNGYap-$a"
 done
