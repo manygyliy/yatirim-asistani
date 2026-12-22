@@ -171,7 +171,7 @@ final class TelefonPaneli: NSView {
     var fotograflaraGit: (() -> Void)?
     var ekranaGit: (() -> Void)?
 
-    let telefon = SiviTelefon()
+    let telefon = SiviTelefon(sekil: .telefon)
     private let yuzde = NSTextField(labelWithString: "")
     private let doluYazi = NSTextField(labelWithString: "DOLU")
     private let altYazi = NSTextField(labelWithString: "")
@@ -304,15 +304,16 @@ final class TelefonPaneli: NSView {
     }
 
     /// Paneli bilgilerle doldurur. ozet nil: alan ve pil okunamadı (yalnızca fotoğraf bilgisi var)
-    func goster(ozet: TelefonOzeti?, medya: MedyaOzeti, yedekAd: String?) {
+    /// gorunur: panel şu an ekranda. Değilse sıvı boş bekler; ilk görünüşte boştan dolar.
+    func goster(ozet: TelefonOzeti?, medya: MedyaOzeti, yedekAd: String?, gorunur: Bool = true) {
         adEtiket.stringValue = ozet?.ad ?? yedekAd ?? "iPhone"
         var model: [String] = []
         if let m = ozet?.model { model.append(m) }
         if let v = ozet?.iosSurumu { model.append("iOS \(v)") }
         modelEtiket.stringValue = model.isEmpty ? "Kabloyla bağlı" : model.joined(separator: "  ·  ")
 
-        let ilk = !gosterildi
-        gosterildi = true
+        let ilk = gorunur && !gosterildi
+        if gorunur { gosterildi = true }
         let toplam = ozet?.toplamBayt ?? 0
         let bos = ozet?.bosBayt ?? 0
         let alanVar = toplam > 0
@@ -320,7 +321,7 @@ final class TelefonPaneli: NSView {
         let fotoB = medya.hazir ? medya.bayt : 0
         let diger = max(0, dolu - fotoB)
         let doluluk = alanVar ? CGFloat(dolu) / CGFloat(toplam) : 0
-        telefon.ayarla(doluluk: doluluk, fotoPay: dolu > 0 ? CGFloat(min(fotoB, dolu)) / CGFloat(dolu) : 0, animasyonlu: true)
+        if gorunur { telefon.ayarla(doluluk: doluluk, fotoPay: dolu > 0 ? CGFloat(min(fotoB, dolu)) / CGFloat(dolu) : 0, animasyonlu: true) }
         yuzde.stringValue = alanVar ? "%\(Int((doluluk * 100).rounded()))" : ""
         doluYazi.isHidden = !alanVar
         if alanVar, let k = ozet?.etiketKapasite {

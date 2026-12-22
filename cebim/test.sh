@@ -67,6 +67,13 @@ kontrol "pil sağlığı hesabı" "[ '$P' = 'a=89/412 b=98/88 c=-1/-1' ]"
 M=$("$BIN" --test model); echo "  $M"
 kontrol "model adı, kapasite, boyut yazımı" "[ '$M' = 'iPhone 15 Pro|iPhone 17 Pro Max|iPhone|256|69 GB|850 MB' ]"
 
+echo "--- Pil ayrıntısı ve parça karşılaştırma"
+D=$("$BIN" --test pildetay); echo "  $D"
+kontrol "pil ayrıntısı (sağlık, döngü, kapasite, sıcaklık, öngörülen döngü, yorumlar)" "[ '$D' = '93|233|3561|3301|30.5|1000|500|1000|Pil çok iyi durumda|Pil yıpranmaya başladı|Pili değiştirme zamanı geldi|Bu iPhone pil sağlığını göstermiyor' ]"
+D=$("$BIN" --test parca); echo "  $D"
+kontrol "parça karşılaştırma" "[ '$D' = 'ekran=bilinmiyor,pil=orijinal,arkaKamera=degismis,onKamera=bilinmiyor|Değiştirilmiş parça olabilir|ABCDEF123' ]"
+kontrol "three.js sıvı dosyası pakette" "[ -s '$APP/Contents/Resources/sivi.html' ] && grep -q 'hareketAzalt' '$APP/Contents/Resources/sivi.html'"
+
 echo "--- Telefon paneli"
 baslat CEBIM_DEMO="$ORN" CEBIM_TEST="bolum:telefon;bekle:1.5;koyu:1;bekle:2.5;koyu:0;bolum:foto;bekle:1;bolum:telefon;cik"
 bekle "adim-bitti:bolum:telefon" 200 && sleep 0.3 && cek "panel"
@@ -81,6 +88,52 @@ kontrol "panel yatayda ortalı, yüzde yazısı telefonun ortasında, kesilme yo
 baslat CEBIM_DEMO="$ORN" CEBIM_DEMO_BILGI=yok CEBIM_TEST="bolum:telefon;bekle:1;cik"
 bekle "adim-bitti:bolum:telefon" 200 && sleep 0.3 && cek "panel-bilgi-yok"
 kontrol "bilgi okunamayınca da panel açılır" "bitir"
+
+echo "--- Sıvı: açılışta boştan dolar (three.js)"
+baslat CEBIM_DEMO="$ORN" CEBIM_TEST="seviye;bekle:0.6;seviye;bekle:3;seviye;bekle:0.5;cik"
+bekle "adim:seviye" 200 && sleep 0.15 && cek "dolum-1"
+bekle "adim-bitti:bekle:0.6" && cek "dolum-2"
+bekle "adim-bitti:bekle:3" && sleep 0.2 && cek "dolum-3"
+kontrol "sıvı testi kapandı" "bitir"
+grep -E 'sivi:|seviye:' "$LOG" | sed 's/^/    /'
+if grep -q 'sivi:webgl' "$LOG"; then
+  S=$(grep 'seviye:' "$LOG" | sed 's/.*seviye://' | tr '\n' ' '); echo "  seviyeler: $S"
+  kontrol "sıvı önce düşük, sonra gerçek seviyeye (%73) çıkıyor" "python3 -c \"import sys; a=[float(x) for x in sys.argv[1:]]; sys.exit(0 if len(a)==3 and a[0] < a[2]*0.95 and a[0] <= a[1] <= a[2] and abs(a[2]-0.73) < 0.02 else 1)\" $S"
+else
+  echo "UYARI: bu Mac'te WebGL açılamadı, three.js sıvısı denenemedi (eski sıvı çizildi)"
+fi
+
+echo "--- Pil ve Parçalar sayfaları"
+baslat CEBIM_DEMO="$ORN" CEBIM_TEST="bolum:pil;bekle:2.5;koyu:1;bekle:2;koyu:0;bolum:parca;bekle:1;koyu:1;bekle:1.5;koyu:0;cik"
+bekle "adim-bitti:bolum:pil" 200 && sleep 1.0 && cek "pil"
+bekle "adim-bitti:koyu:1" && sleep 1.2 && cek "pil-koyu"
+bekle "adim-bitti:bolum:parca" && sleep 0.6 && cek "parcalar"
+bekle "adim-bitti:bekle:1.5" && cek "parcalar-koyu"
+kontrol "pil ve parçalar açıldı ve kapandı" "bitir"
+grep -E 'pil-|parca-' "$LOG" | sed 's/^/    /'
+ortala() { python3 -c "import sys,re; d={k:float(v) for k,v in re.findall(r'(\w+)=([-\d.]+)', sys.argv[1])}; ok=abs(d['sol']-d['sag'])<=1.5 and d['ust']>=30 and d['alt']>=20; ok=ok and (('yuzdeSol' not in d) or abs(d['yuzdeSol']-d['yuzdeSag'])<=1.5); sys.exit(0 if ok else 1)" "$1"; }
+Y=$(grep -m1 'pil-yerlesim:' "$LOG" | sed 's/.*pil-yerlesim://'); echo "  pil yerleşim: $Y"
+kontrol "pil sayfası ortalı, yüzde pilin ortasında, kesilme yok" "ortala '$Y'"
+Y=$(grep -m1 'parca-yerlesim:' "$LOG" | sed 's/.*parca-yerlesim://'); echo "  parça yerleşim: $Y"
+kontrol "parçalar sayfası ortalı, kesilme yok" "ortala '$Y'"
+
+echo "--- Yer aç"
+YTEL=$(mktemp -d)/tel; cp -Rp "$ORN" "$YTEL"
+baslat CEBIM_DEMO="$YTEL" CEBIM_TEST="bolum:yer;bekle:1;yer:kopya;bekle:1;yer:benzer;bekle:1;yer:bulanik;bekle:1;yer:kopya;bekle:0.5;sil;bekle:1;cik"
+bekle "adim-bitti:bolum:yer" 300 && sleep 0.3 && cek "yer-videolar"
+bekle "adim-bitti:yer:kopya" && cek "yer-kopyalar"
+bekle "adim-bitti:yer:benzer" && cek "yer-benzerler"
+bekle "adim-bitti:yer:bulanik" && cek "yer-bulanik"
+bekle "soru:" 200 && sleep 0.6 && cek "yer-sil-onay"
+bekle "bilgi:" 200 && sleep 0.4
+kontrol "yer aç açıldı ve kapandı" "bitir"
+grep -E 'yer-|silindi|soru:' "$LOG" | sed 's/^/    /'
+kontrol "kopya: IMG_1001 ile JPG kopyası tek grup" "grep -Eq 'kopya=(IMG_1001.HEIC\+IMG_1020.JPG|IMG_1020.JPG\+IMG_1001.HEIC) benzer=' '$LOG'"
+kontrol "benzer: 2 saniye arayla çekilen iki kare, net olan başta" "grep -q 'benzer=IMG_1021.HEIC+IMG_1022.HEIC bulanik=' '$LOG'"
+kontrol "bulanık: bulanık kare var, net kareler yok" "grep 'yer-bitti:' '$LOG' | grep -q 'bulanik=[^ ]*IMG_1023.JPG' && ! grep 'yer-bitti:' '$LOG' | grep -Eq 'bulanik=[^ ]*(IMG_1021|IMG_1024)'"
+kontrol "videolar büyükten küçüğe" "grep -q 'video=IMG_1025.MOV,IMG_1016.MOV' '$LOG'"
+kontrol "kopyalarda fazla olan seçili, saklanacak seçili değil" "grep -q 'yer-secili:1' '$LOG'"
+kontrol "silmeden önce bir kez soruyor, yalnız fazla kopya silindi" "grep -q 'soru:1 öğe telefondan silinsin mi' '$LOG' && grep -q 'silindi:1' '$LOG' && { [ -e '$YTEL/IMG_1001.HEIC' ] || [ -e '$YTEL/IMG_1020.JPG' ]; } && ! { [ -e '$YTEL/IMG_1001.HEIC' ] && [ -e '$YTEL/IMG_1020.JPG' ]; }"
 
 echo "--- Bağlantı ekranları"
 for d in araniyor kilitli okunuyor; do

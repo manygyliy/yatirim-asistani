@@ -14,6 +14,11 @@ struct TelefonOzeti: Equatable {
     var sarjOluyor: Bool?
     var pilSagligi: Int?        // tam kapasitenin yüzdesi
     var dongu: Int?
+    var tasarimMah: Int?        // pilin yeniyken tuttuğu (mAh)
+    var tamMah: Int?            // pilin bugün tam doluyken tuttuğu (mAh)
+    var sicaklik: Double?       // pil sıcaklığı (°C)
+    /// nil: parça bilgisi okunmadı
+    var parcalar: [Parca]?
 
     /// Telefonun kutusundaki kapasite: 128, 256, 512 GB, 1 TB
     var etiketKapasite: Int64? {
@@ -36,7 +41,11 @@ final class DemoTelefonBilgisi: TelefonBilgisiKaynagi {
     let ozet: TelefonOzeti?
     init(bos: Bool = false) {
         ozet = bos ? nil : TelefonOzeti(ad: "Feridun'un iPhone'u", model: "iPhone 15 Pro", urunKodu: "iPhone16,1", iosSurumu: "26.2",
-                                        toplamBayt: 255_900_000_000, bosBayt: 69_000_000_000, pilYuzde: 82, sarjOluyor: true, pilSagligi: 89, dongu: 412)
+                                        toplamBayt: 255_900_000_000, bosBayt: 69_000_000_000, pilYuzde: 82, sarjOluyor: true, pilSagligi: 89, dongu: 412,
+                                        tasarimMah: 3274, tamMah: 2914, sicaklik: 31.4,
+                                        parcalar: ParcaKontrolu.karsilastir(
+                                            okunan: [.pil: "F5D3291AB12Q", .ekran: "DN0331502XKLM", .arkaKamera: "DN83310ZZ9A"],
+                                            fabrika: [.pil: "F5D3291AB12Q", .ekran: "DN0331502XKLM", .arkaKamera: "DN8240A7731"]))
     }
     func basla() { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.degisti?(self.ozet) } }
     func yenile() { degisti?(ozet) }
@@ -91,6 +100,7 @@ final class GercekTelefonBilgisi: TelefonBilgisiKaynagi {
     private let kuyruk = DispatchQueue(label: "cebim.telefonbilgisi")
     private var zamanlayici: Timer?
     private var okunuyor = false
+    private var sonParcalar: [Parca]?   // bağlantı başına bir kez okunur
 
     func basla() {
         guard let f = Self.islevler else { degisti?(nil); return }
@@ -114,7 +124,7 @@ final class GercekTelefonBilgisi: TelefonBilgisiKaynagi {
             guard f.arayuzTuru(dev) == 1 else { return } // yalnız kablo (USB)
             if cihaz == nil { f.tut(dev); cihaz = dev; yenile() }
         case 2: // ayrıldı
-            if cihaz == dev { f.birak(dev); cihaz = nil; degisti?(nil) }
+            if cihaz == dev { f.birak(dev); cihaz = nil; sonParcalar = nil; degisti?(nil) }
         default: break
         }
     }
@@ -122,11 +132,14 @@ final class GercekTelefonBilgisi: TelefonBilgisiKaynagi {
     func yenile() {
         guard let dev = cihaz, !okunuyor else { return }
         okunuyor = true
+        let parcaOku = sonParcalar == nil
         kuyruk.async { [weak self] in
-            let ozet = Self.oku(dev)
+            var ozet = Self.oku(dev, parcaOku: parcaOku)
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 self.okunuyor = false
+                if parcaOku, let p = ozet?.parcalar { self.sonParcalar = p }
+                if ozet != nil, ozet?.parcalar == nil { ozet?.parcalar = self.sonParcalar }
                 if self.cihaz == dev, let o = ozet { self.degisti?(o) }
                 else if self.cihaz == dev { // güven onayı bekliyor olabilir: biraz sonra yeniden dene
                     DispatchQueue.main.asyncAfter(deadline: .now() + 3) { self.yenile() }
@@ -135,7 +148,7 @@ final class GercekTelefonBilgisi: TelefonBilgisiKaynagi {
         }
     }
 
-    private static func oku(_ dev: UnsafeMutableRawPointer) -> TelefonOzeti? {
+    private static func oku(_ dev: UnsafeMutableRawPointer, parcaOku: Bool) -> TelefonOzeti? {
         guard let f = islevler else { return nil }
         guard f.baglan(dev) == 0 else { return nil }
         defer { _ = f.kopar(dev) }
@@ -154,13 +167,13 @@ final class GercekTelefonBilgisi: TelefonBilgisiKaynagi {
         o.bosBayt = sayi(d("com.apple.disk_usage", "TotalDataAvailable")) ?? sayi(d("com.apple.disk_usage", "AmountDataAvailable"))
         o.pilYuzde = sayi(d("com.apple.mobile.battery", "BatteryCurrentCapacity")).map { Int($0) }
         o.sarjOluyor = (d("com.apple.mobile.battery", "BatteryIsCharging") as? NSNumber)?.boolValue
-        pilSagligi(dev, &o)
+        tanilama(dev, &o, parcaOku: parcaOku)
         _ = f.oturumKapat(dev)
         return o
     }
 
-    /// Pil sağlığı ve döngü sayısı: telefonun tanılama servisinden (her iOS sürümünde gelmeyebilir)
-    private static func pilSagligi(_ dev: UnsafeMutableRawPointer, _ o: inout TelefonOzeti) {
+    /// Telefonun tanılama servisinden pil ayrıntıları ve parça seri numaraları (her iOS sürümünde hepsi gelmeyebilir)
+    private static func tanilama(_ dev: UnsafeMutableRawPointer, _ o: inout TelefonOzeti, parcaOku: Bool) {
         guard let f = islevler, let servis = f.servis, let gonder = f.gonder, let al = f.al else { return }
         var baglanti: UnsafeMutableRawPointer?
         guard servis(dev, "com.apple.mobile.diagnostics_relay" as CFString, nil, &baglanti) == 0, let b = baglanti else { return }
@@ -168,28 +181,91 @@ final class GercekTelefonBilgisi: TelefonBilgisiKaynagi {
             _ = gonder(b, ["Request": "Goodbye"] as CFDictionary, 100)
             f.servisKapat?(b)
         }
-        for sinif in ["AppleSmartBattery", "AppleARMPMUCharger"] {
-            guard gonder(b, ["Request": "IORegistry", "EntryClass": sinif] as CFDictionary, 100) == 0 else { continue }
+        func istek(_ d: [String: Any]) -> [String: Any]? {
+            guard gonder(b, d as CFDictionary, 100) == 0 else { return nil }
             var cevap: Unmanaged<CFTypeRef>?
-            guard al(b, &cevap, nil) == 0, let c = cevap?.takeRetainedValue() as? [String: Any],
-                  let tani = c["Diagnostics"] as? [String: Any], let io = tani["IORegistry"] as? [String: Any] else { continue }
-            let hesap = PilHesabi.hesapla(io)
-            if hesap.saglik != nil || hesap.dongu != nil { o.pilSagligi = hesap.saglik; o.dongu = hesap.dongu; return }
+            guard al(b, &cevap, nil) == 0, let c = cevap?.takeRetainedValue() as? [String: Any] else { return nil }
+            return c
         }
+        func io(_ alanlar: [String: Any]) -> [String: Any]? {
+            var d = alanlar; d["Request"] = "IORegistry"
+            guard let c = istek(d), let t = c["Diagnostics"] as? [String: Any] else { return nil }
+            return t["IORegistry"] as? [String: Any]
+        }
+        // Pil: yeni iOS'larda bilgiler farklı kayıtlara dağılmış olabilir, hepsini birleştir (ilk bulunan geçerli)
+        var pil: [String: Any] = [:]
+        for sinif in ["IOPMPowerSource", "AppleSmartBattery", "AppleSmartBatteryPack", "AppleARMPMUCharger"] {
+            guard let kayit = io(["EntryClass": sinif]) else { continue }
+            for (k, v) in kayit {
+                if let ic = v as? [String: Any], let eski = pil[k] as? [String: Any] { pil[k] = eski.merging(ic) { a, _ in a } }
+                else if pil[k] == nil { pil[k] = v }
+            }
+        }
+        let p = PilHesabi.detay(pil)
+        o.pilSagligi = p.saglik; o.dongu = p.dongu; o.tasarimMah = p.tasarim; o.tamMah = p.tam; o.sicaklik = p.sicaklik
+
+        guard parcaOku else { return }
+        // Parçalar: okunan seri numaraları ile telefonun fabrikada yazılan kaydı (bulunabilirse)
+        var okunan = ParcaKontrolu.pilSerisi(pil).map { [ParcaTuru.pil: $0] } ?? [:]
+        if let c = istek(["Request": "MobileGestalt", "MobileGestaltKeys": ParcaKontrolu.gestaltAnahtarlari]),
+           let t = c["Diagnostics"] as? [String: Any], let mg = t["MobileGestalt"] as? [String: Any],
+           (mg["Status"] as? String) == "Success" {
+            okunan.merge(ParcaKontrolu.gestaltOkunan(mg)) { eski, _ in eski }
+        }
+        var fabrika: [ParcaTuru: String] = [:]
+        let adaylar: [[String: Any]] = [
+            ["EntryClass": "AppleDiagnosticDataAccessReadOnly"],
+            ["EntryName": "syscfg", "CurrentPlane": "IODeviceTree"],
+            ["EntryName": "product", "CurrentPlane": "IODeviceTree"],
+            ["EntryName": "chosen", "CurrentPlane": "IODeviceTree"],
+        ]
+        for a in adaylar {
+            guard let kayit = io(a) else { continue }
+            fabrika.merge(ParcaKontrolu.fabrikaAyikla(kayit)) { eski, _ in eski }
+        }
+        o.parcalar = ParcaKontrolu.karsilastir(okunan: okunan, fabrika: fabrika)
     }
+}
+
+struct PilDetay {
+    var saglik: Int?
+    var dongu: Int?
+    var tasarim: Int?
+    var tam: Int?
+    var sicaklik: Double?
 }
 
 enum PilHesabi {
     /// IORegistry pil kaydından sağlık yüzdesi ve döngü sayısı
-    static func hesapla(_ io: [String: Any]) -> (saglik: Int?, dongu: Int?) {
-        func n(_ k: String, _ d: [String: Any] = io) -> Double? { (d[k] as? NSNumber)?.doubleValue }
+    static func hesapla(_ io: [String: Any]) -> PilDetay { detay(io) }
+
+    static func detay(_ io: [String: Any]) -> PilDetay {
         let veri = io["BatteryData"] as? [String: Any] ?? [:]
-        let dongu = n("CycleCount") ?? n("CycleCount", veri)
-        let tasarim = n("DesignCapacity") ?? n("DesignCapacity", veri)
-        let tam = n("NominalChargeCapacity") ?? n("AppleRawMaxCapacity") ?? n("NominalChargeCapacity", veri) ?? n("MaxCapacity", veri)
+        func n(_ k: String, _ d: [String: Any]? = nil) -> Double? { ((d ?? io)[k] as? NSNumber)?.doubleValue }
+        func iki(_ k: String) -> Double? { n(k) ?? n(k, veri) }
+        let dongu = iki("CycleCount")
+        let tasarim = iki("DesignCapacity").flatMap { $0 > 500 ? $0 : nil }
+        // "MaxCapacity" bazı kayıtlarda yüzdedir (100): mAh olmayanları ele
+        let tam = [n("NominalChargeCapacity"), n("AppleRawMaxCapacity"), n("NominalChargeCapacity", veri),
+                   n("FullChargeCapacity"), n("FullChargeCapacity", veri), n("MaxCapacity", veri)]
+            .compactMap { $0 }.first { $0 > 300 }
         var saglik: Int?
-        if let t = tasarim, let m = tam, t > 0, m > 100 { saglik = min(100, Int((m / t * 100).rounded())) }
-        return (saglik, dongu.map { Int($0) })
+        if let t = tasarim, let m = tam, t > 0 { saglik = min(100, Int((m / t * 100).rounded())) }
+        // Sıcaklık: yüzde bir derece biriminde (3050 = 30,5 °C)
+        var sicaklik: Double?
+        for ham in [n("Temperature"), n("Temperature", veri), n("VirtualTemperature"), n("VirtualTemperature", veri)].compactMap({ $0 }) {
+            let c = abs(ham) > 200 ? ham / 100 : ham
+            if c > -20 && c < 80 { sicaklik = c; break }
+        }
+        return PilDetay(saglik: saglik, dongu: dongu.map { Int($0) }, tasarim: tasarim.map { Int($0) }, tam: tam.map { Int($0) }, sicaklik: sicaklik)
+    }
+
+    /// Apple'ın öngördüğü döngü: iPhone 15 ve sonrası 1000, öncekiler 500
+    static func ongorulenDongu(_ urunKodu: String?) -> Int {
+        guard let k = urunKodu, k.hasPrefix("iPhone") else { return 500 }
+        if k == "iPhone15,4" || k == "iPhone15,5" { return 1000 }
+        let ana = Int(k.dropFirst(6).split(separator: ",").first ?? "") ?? 0
+        return ana >= 16 ? 1000 : 500
     }
 }
 

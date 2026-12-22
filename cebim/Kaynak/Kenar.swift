@@ -1,7 +1,7 @@
 // Cebim: soldaki bölüm listesi (Telefon, Fotoğraflar, Ekran Fotoğrafları). Powered by Feridun Akgüngör
 import Cocoa
 
-enum Bolum: Int, CaseIterable { case telefon, fotograflar, ekran }
+enum Bolum: Int, CaseIterable { case telefon, fotograflar, ekran, yer, pil, parca }
 
 final class KenarOgesi: NSButton {
     let bolum: Bolum
@@ -68,23 +68,43 @@ final class KenarCubugu: NSView {
             KenarOgesi(.fotograflar, "Fotoğraflar", ["photo.on.rectangle", "photo"]),
             KenarOgesi(.ekran, "Ekran Fotoğrafları", ["camera.viewfinder", "viewfinder"]),
         ]
+        let bakim = [
+            KenarOgesi(.yer, "Yer Aç", ["sparkles", "trash"]),
+            KenarOgesi(.pil, "Pil", ["battery.75percent", "battery.75"]),
+            KenarOgesi(.parca, "Parçalar", ["checkmark.shield", "shield"]),
+        ]
+        ogeler += bakim
         for o in ogeler { o.target = self; o.action = #selector(tiklandi(_:)) }
+        let bakimBaslik = NSTextField(labelWithString: "BAKIM")
+        bakimBaslik.font = .systemFont(ofSize: 11, weight: .semibold)
+        bakimBaslik.textColor = Renk.ucuncul
         let imza = NSTextField(labelWithString: "Powered by Feridun Akgüngör")
         imza.font = .systemFont(ofSize: 10)
         imza.textColor = Renk.ucuncul
-        let yigin = NSStackView(views: ogeler)
+        let yigin = NSStackView(views: Array(ogeler.prefix(3)))
         yigin.orientation = .vertical; yigin.alignment = .width; yigin.spacing = 2
-        for o in ogeler {
+        let yigin2 = NSStackView(views: bakim)
+        yigin2.orientation = .vertical; yigin2.alignment = .width; yigin2.spacing = 2
+        for o in bakim {
+            o.setContentHuggingPriority(.defaultLow, for: .horizontal)
+            o.widthAnchor.constraint(equalTo: yigin2.widthAnchor).isActive = true
+        }
+        for o in ogeler.prefix(3) {
             o.setContentHuggingPriority(.defaultLow, for: .horizontal)
             o.widthAnchor.constraint(equalTo: yigin.widthAnchor).isActive = true
         }
-        for v in [baslik, yigin, imza] as [NSView] { addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
+        for v in [baslik, yigin, bakimBaslik, yigin2, imza] as [NSView] { addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
         NSLayoutConstraint.activate([
             baslik.topAnchor.constraint(equalTo: topAnchor, constant: 48),
             baslik.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 22),
             yigin.topAnchor.constraint(equalTo: baslik.bottomAnchor, constant: 8),
             yigin.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
             yigin.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            bakimBaslik.topAnchor.constraint(equalTo: yigin.bottomAnchor, constant: 20),
+            bakimBaslik.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 22),
+            yigin2.topAnchor.constraint(equalTo: bakimBaslik.bottomAnchor, constant: 8),
+            yigin2.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            yigin2.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
             imza.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 22),
             imza.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -8),
             imza.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -16),

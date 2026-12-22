@@ -11,6 +11,7 @@ for a in arm64 x86_64; do
 done
 lipo -create "$OUT/Cebim-arm64" "$OUT/Cebim-x86_64" -output "$APP/Contents/MacOS/Cebim"
 cp Kaynak/Info.plist "$APP/Contents/Info.plist"
+cp Kaynak/sivi.html "$APP/Contents/Resources/sivi.html"   # three.js sıvı sahnesi (araclar/sivi_yap.sh üretir)
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 # Eski macOS için .icns

@@ -48,6 +48,10 @@ final class HucreGorunum: NSView {
     let sureEtiket = NSTextField(labelWithString: "")
     let isaret = NSImageView()
     let isaretZemin = NSView()
+    /// Yer açmada sol üstteki küçük etiket (grup numarası, "En net", boyut)
+    let rozet = NSTextField(labelWithString: "")
+    let rozetZemin = NSView()
+    var rozetVurgu = false { didSet { rozetZemin.layer?.backgroundColor = (rozetVurgu ? Renk.su.withAlphaComponent(0.92) : NSColor.black.withAlphaComponent(0.55)).cgColor } }
 
     var secili = false { didSet { needsDisplay = true; needsLayout = true; guncelle() } }
     var video = false { didSet { guncelle() } }
@@ -74,7 +78,13 @@ final class HucreGorunum: NSView {
         isaret.image = NSImage(systemSymbolName: "checkmark.circle.fill", accessibilityDescription: "seçili")
         isaret.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 20, weight: .regular)
         isaret.contentTintColor = .controlAccentColor
-        for v in [videoIkon, sureEtiket, isaretZemin, isaret] { addSubview(v) }
+        rozetZemin.wantsLayer = true
+        rozetZemin.layer?.cornerRadius = 8
+        rozetZemin.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.55).cgColor
+        rozet.font = .monospacedDigitSystemFont(ofSize: 10.5, weight: .semibold)
+        rozet.textColor = .white
+        rozetZemin.isHidden = true
+        for v in [videoIkon, sureEtiket, isaretZemin, isaret, rozetZemin, rozet] { addSubview(v) }
         guncelle()
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -102,6 +112,10 @@ final class HucreGorunum: NSView {
         let h = sureEtiket.frame.height
         videoIkon.frame = NSRect(x: 7, y: bounds.height - 7 - h, width: 14, height: h)
         sureEtiket.frame.origin = NSPoint(x: videoIkon.frame.maxX + 3, y: bounds.height - 7 - h)
+        rozet.sizeToFit()
+        let r = rozet.frame.size
+        rozetZemin.frame = NSRect(x: 6, y: 6, width: ceil(r.width) + 12, height: 16)
+        rozet.frame = NSRect(x: rozetZemin.frame.minX + 6, y: rozetZemin.frame.midY - r.height / 2, width: ceil(r.width), height: r.height)
     }
 
     func guncelle() {
@@ -130,8 +144,12 @@ final class Hucre: NSCollectionViewItem {
 
     override var isSelected: Bool { didSet { gorunum.secili = isSelected } }
 
-    func doldur(_ o: Oge) {
+    func doldur(_ o: Oge, rozet: String? = nil, vurgu: Bool = false) {
         oge = o
+        gorunum.rozet.stringValue = rozet ?? ""
+        gorunum.rozet.isHidden = rozet == nil
+        gorunum.rozetZemin.isHidden = rozet == nil
+        gorunum.rozetVurgu = vurgu
         gorunum.video = o.tur == .video
         gorunum.sureEtiket.stringValue = o.tur == .video ? Bicim.sure(o.sure) : ""
         gorunum.resimAyarla(o.kucukResim)

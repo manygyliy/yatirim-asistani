@@ -19,6 +19,11 @@ final class Oge: Hashable {
     var kucukIstendi = false
     /// nil: henüz bakılmadı
     var ekranFotografi: Bool?
+    /// Yer açma için: küçük resmin parmak izi (dHash) ve netlik puanı (nil: henüz incelenmedi)
+    var iz: UInt64?
+    var netlik: Double?
+    var renk: UInt32?
+    var incelendi = false
 
     init(ad: String, tarih: Date?, boyut: Int64, genislik: Int, yukseklik: Int, tur: OgeTuru, sure: Double, kaynak: AnyObject) {
         self.ad = ad; self.tarih = tarih; self.boyut = boyut

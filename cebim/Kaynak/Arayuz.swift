@@ -72,7 +72,7 @@ final class DurumKatmani: NSView {
 }
 
 final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDelegate, TelefonKaynagiDelegate, NSWindowDelegate {
-    enum Gorunum { case tumu, ekran }
+    enum Gorunum { case tumu, ekran, yer }
 
     let kaynak: TelefonKaynagi
     let pencere: NSWindow
@@ -101,6 +101,15 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
     private let bosKatman = DurumKatmani(opak: false)
     let kenar = KenarCubugu()
     let panel = TelefonPaneli()
+    let pilPaneli = PilPaneli()
+    let parcaPaneli = ParcaPaneli()
+    let yerSecici = NSSegmentedControl(labels: YerTuru.allCases.map { $0.baslik }, trackingMode: .selectOne, target: nil, action: nil)
+    private(set) var yerTuru: YerTuru = .videolar
+    private(set) lazy var yerTarayici = YerTarayici(kaynak: kaynak)
+    private var yerRozet: [ObjectIdentifier: (String, Bool)] = [:]
+    private var yerOzet = ""
+    private var bilgiGeldi = false
+    private var sonPencereKonumu: NSPoint?
     let bilgiKaynagi: TelefonBilgisiKaynagi
     private(set) var bolum: Bolum = .telefon
     private let fotoAlani = NSView()
@@ -151,7 +160,13 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         let icerik = NSView()
         let kenarCizgi = NSBox(); kenarCizgi.boxType = .separator
         for v in [kenar, kenarCizgi, icerik] as [NSView] { pencereKok.addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
-        for v in [kok, panel] as [NSView] { icerik.addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
+        for v in [kok, panel, pilPaneli, parcaPaneli] as [NSView] { icerik.addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
+        for p in [pilPaneli, parcaPaneli] as [NSView] {
+            NSLayoutConstraint.activate([
+                p.leadingAnchor.constraint(equalTo: icerik.leadingAnchor), p.trailingAnchor.constraint(equalTo: icerik.trailingAnchor),
+                p.topAnchor.constraint(equalTo: icerik.topAnchor), p.bottomAnchor.constraint(equalTo: icerik.bottomAnchor),
+            ])
+        }
         NSLayoutConstraint.activate([
             kenar.leadingAnchor.constraint(equalTo: pencereKok.leadingAnchor),
             kenar.topAnchor.constraint(equalTo: pencereKok.topAnchor),
@@ -173,7 +188,11 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         kenar.secildi = { [weak self] b in self?.bolumAyarla(b) }
         panel.fotograflaraGit = { [weak self] in self?.bolumAyarla(.fotograflar) }
         panel.ekranaGit = { [weak self] in self?.bolumAyarla(.ekran) }
-        bilgiKaynagi.degisti = { [weak self] o in self?.panelGuncelle(ozet: o) }
+        bilgiKaynagi.degisti = { [weak self] o in self?.bilgiGeldi = true; self?.panelGuncelle(ozet: o) }
+        panel.telefon.webDurum = { [weak self] d in self?.test?.log("sivi:\(d)") }
+        pilPaneli.pil.webDurum = { [weak self] d in self?.test?.log("pil-sivi:\(d)") }
+        yerTarayici.ilerledi = { [weak self] in self?.yerIlerledi() }
+        yerTarayici.bitti = { [weak self] in self?.yerBitti() }
         icerik.addSubview(durumKatmani); durumKatmani.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             durumKatmani.topAnchor.constraint(equalTo: icerik.topAnchor),
@@ -197,9 +216,13 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         gorunumSecici.target = self; gorunumSecici.action = #selector(gorunumDegisti)
         gorunumSecici.segmentStyle = .rounded
         gorunumSecici.isHidden = true
+        yerSecici.selectedSegment = 0
+        yerSecici.target = self; yerSecici.action = #selector(yerSeciciDegisti)
+        yerSecici.segmentStyle = .rounded
+        yerSecici.isHidden = true
         tumunuSecButon.bezelStyle = .rounded
         tumunuSecButon.target = self; tumunuSecButon.action = #selector(tumunuSec)
-        for v in [telefonSimge, adYigin, gorunumSecici, tumunuSecButon] as [NSView] { ust.addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
+        for v in [telefonSimge, adYigin, gorunumSecici, yerSecici, tumunuSecButon] as [NSView] { ust.addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
         NSLayoutConstraint.activate([
             ust.heightAnchor.constraint(equalToConstant: 56),
             telefonSimge.leadingAnchor.constraint(equalTo: ust.leadingAnchor, constant: 18),
@@ -210,6 +233,9 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
             adYigin.trailingAnchor.constraint(lessThanOrEqualTo: gorunumSecici.leadingAnchor, constant: -12),
             gorunumSecici.centerXAnchor.constraint(equalTo: ust.centerXAnchor),
             gorunumSecici.centerYAnchor.constraint(equalTo: ust.centerYAnchor),
+            yerSecici.centerXAnchor.constraint(equalTo: ust.centerXAnchor),
+            yerSecici.centerYAnchor.constraint(equalTo: ust.centerYAnchor),
+            adYigin.trailingAnchor.constraint(lessThanOrEqualTo: yerSecici.leadingAnchor, constant: -12),
             tumunuSecButon.trailingAnchor.constraint(equalTo: ust.trailingAnchor, constant: -16),
             tumunuSecButon.centerYAnchor.constraint(equalTo: ust.centerYAnchor),
         ])
@@ -319,9 +345,16 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         bolum = b
         kenar.sec(b)
         panel.isHidden = b != .telefon
-        fotoAlani.isHidden = b == .telefon
-        if b != .telefon { gorunumAyarla(b == .ekran ? .ekran : .tumu) }
-        if b == .telefon { panelGuncelle(ozet: sonOzet); bilgiKaynagi.yenile() }
+        pilPaneli.isHidden = b != .pil
+        parcaPaneli.isHidden = b != .parca
+        fotoAlani.isHidden = ![.fotograflar, .ekran, .yer].contains(b)
+        yerSecici.isHidden = b != .yer
+        switch b {
+        case .fotograflar: gorunumAyarla(.tumu)
+        case .ekran: gorunumAyarla(.ekran)
+        case .yer: gorunumAyarla(.yer); yerTarayici.basla(); taramaBaslat()
+        case .telefon, .pil, .parca: panelGuncelle(ozet: sonOzet); bilgiKaynagi.yenile()
+        }
         test?.log("bolum:\(b)")
     }
 
@@ -335,7 +368,10 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         medya.bayt = liste.reduce(0) { $0 + $1.boyut }
         medya.ekran = liste.allSatisfy({ $0.ekranFotografi != nil }) ? liste.filter { $0.ekranFotografi == true }.count : nil
         let ad: String? = { if case .hazir(let a) = kaynak.durum { return a }; return nil }()
-        panel.goster(ozet: ozet, medya: medya, yedekAd: ad)
+        let ekranda = medya.hazir && pencere.isVisible
+        panel.goster(ozet: ozet, medya: medya, yedekAd: ad, gorunur: ekranda && bolum == .telefon)
+        pilPaneli.goster(ozet, gorunur: ekranda && bolum == .pil)
+        parcaPaneli.goster(ozet, okunuyor: ozet == nil && !bilgiGeldi, gorunur: ekranda && bolum == .parca)
         test?.log("panel:ad=\(ozet?.ad ?? ad ?? "-") bos=\(ozet?.bosBayt.map { String($0) } ?? "-") foto=\(medya.foto) video=\(medya.video) ekran=\(medya.ekran.map { String($0) } ?? "-")")
     }
 
@@ -356,6 +392,7 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
 
     func ogelerDegisti() {
         if gorunum == .ekran { taramaBaslat() }
+        if gorunum == .yer { yerTarayici.basla() }
         listeyiYenile()
         panelGuncelle(ozet: sonOzet)
     }
@@ -385,7 +422,22 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
 
     private func bosGuncelle() {
         guard case .hazir = kaynak.durum, gosterilen.isEmpty else { bosKatman.isHidden = true; return }
-        if gorunum == .ekran {
+        if gorunum == .yer {
+            if yerTuru != .videolar && yerTarayici.calisiyor {
+                let y = yerTarayici.toplam > 0 ? Double(yerTarayici.biten) / Double(yerTarayici.toplam) * 100 : 0
+                bosKatman.goster(["sparkles", "magnifyingglass"], "Fotoğraflar inceleniyor", "\(Bicim.sayi(yerTarayici.biten)) / \(Bicim.sayi(yerTarayici.toplam))", .cubuk(y))
+            } else {
+                let (b, a): (String, String) = {
+                    switch yerTuru {
+                    case .videolar: return ("Telefonda video yok", "")
+                    case .kopyalar: return ("Kopya bulunamadı", "Aynı fotoğrafın birden fazla kopyası yok.")
+                    case .benzerler: return ("Benzer kare bulunamadı", "Arka arkaya çekilmiş çok benzer fotoğraf yok.")
+                    case .bulanik: return ("Bulanık fotoğraf bulunamadı", "")
+                    }
+                }()
+                bosKatman.goster(["checkmark.circle"], b, a, .yok)
+            }
+        } else if gorunum == .ekran {
             if taraniyor {
                 let y = taramaToplam > 0 ? Double(taramaBiten) / Double(taramaToplam) * 100 : 0
                 bosKatman.goster(["magnifyingglass"], "Ekran fotoğrafları aranıyor", "\(Bicim.sayi(taramaBiten)) / \(Bicim.sayi(taramaToplam))", .cubuk(y))
@@ -409,7 +461,10 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         tumunuSecButon.isEnabled = !gosterilen.isEmpty
         tumunuSecButon.title = (!gosterilen.isEmpty && n == gosterilen.count) ? "Seçimi Kaldır" : "Tümünü Seç"
         var bilgi: String
-        if gorunum == .ekran {
+        if gorunum == .yer {
+            bilgi = yerTuru != .videolar && yerTarayici.calisiyor
+                ? "Fotoğraflar inceleniyor… \(Bicim.sayi(yerTarayici.biten)) / \(Bicim.sayi(yerTarayici.toplam))" : yerOzet
+        } else if gorunum == .ekran {
             bilgi = taraniyor ? "Ekran fotoğrafları aranıyor… \(Bicim.sayi(taramaBiten)) / \(Bicim.sayi(taramaToplam))"
                               : "\(Bicim.sayi(gosterilen.count)) ekran fotoğrafı"
         } else {
@@ -433,6 +488,7 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         switch gorunum {
         case .tumu: gosterilen = kaynak.ogeler
         case .ekran: gosterilen = kaynak.ogeler.filter { $0.ekranFotografi == true }
+        case .yer: gosterilen = yerListesi()
         }
         izgara.reloadData()
         let yeniSecim = Set(gosterilen.indices.filter { secili.contains(ObjectIdentifier(gosterilen[$0])) }.map { IndexPath(item: $0, section: 0) })
@@ -455,7 +511,8 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
     func collectionView(_ cv: NSCollectionView, itemForRepresentedObjectAt ip: IndexPath) -> NSCollectionViewItem {
         let h = cv.makeItem(withIdentifier: Hucre.kimlik, for: ip) as! Hucre
         let o = gosterilen[ip.item]
-        h.doldur(o)
+        let r = gorunum == .yer ? yerRozet[ObjectIdentifier(o)] : nil
+        h.doldur(o, rozet: r?.0, vurgu: r?.1 ?? false)
         if o.kucukResim == nil && !o.kucukIstendi {
             o.kucukIstendi = true
             kaynak.kucukResimIste(o) { [weak self] r in
@@ -483,7 +540,93 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         izgara.deselectAll(nil)
         if g == .ekran { taramaBaslat() }
         listeyiYenile()
+        if g == .yer { oneriSec() }
         izgara.scroll(.zero)
+    }
+
+    // MARK: Yer açma
+
+    @objc func yerSeciciDegisti() { yerTuruAyarla(YerTuru(rawValue: yerSecici.selectedSegment) ?? .videolar) }
+
+    func yerTuruAyarla(_ t: YerTuru) {
+        yerSecici.selectedSegment = t.rawValue
+        guard t != yerTuru else { return }
+        yerTuru = t
+        izgara.deselectAll(nil)
+        listeyiYenile()
+        oneriSec()
+        izgara.scroll(.zero)
+        test?.log("yer-tur:\(t)")
+    }
+
+    /// Seçili sekmenin listesi; kopya ve benzerlerde gruplar yan yana, saklanması önerilen başta
+    private func yerListesi() -> [Oge] {
+        yerRozet = [:]
+        let liste = kaynak.ogeler
+        func boyutRozeti(_ o: Oge) -> (String, Bool) { (Boyut.yaz(o.boyut), false) }
+        switch yerTuru {
+        case .videolar:
+            let v = YerAnalizi.videolar(liste)
+            for o in v { yerRozet[ObjectIdentifier(o)] = boyutRozeti(o) }
+            let toplam = v.reduce(Int64(0)) { $0 + $1.boyut }
+            yerOzet = v.isEmpty ? "Video yok" : "\(Bicim.sayi(v.count)) video · toplam \(Boyut.yaz(toplam)) · en büyükler başta"
+            return v
+        case .kopyalar, .benzerler:
+            let kopya = YerAnalizi.kopyalar(liste)
+            let gruplar = yerTuru == .kopyalar ? kopya : YerAnalizi.benzerler(liste, kopyaGruplari: kopya)
+            var sonuc: [Oge] = []
+            for (n, g) in gruplar.enumerated() {
+                for (i, o) in g.ogeler.enumerated() {
+                    yerRozet[ObjectIdentifier(o)] = i == 0 ? ("\(n + 1) · \(yerTuru == .kopyalar ? "Saklanacak" : "En net")", true) : ("\(n + 1)", false)
+                    sonuc.append(o)
+                }
+            }
+            let kazanc = gruplar.reduce(Int64(0)) { $0 + $1.fazlaBayt }
+            let fazla = gruplar.reduce(0) { $0 + $1.fazla.count }
+            yerOzet = gruplar.isEmpty ? "" : "\(Bicim.sayi(gruplar.count)) grup · fazla olan \(Bicim.sayi(fazla)) öğe seçildi · \(Boyut.yaz(kazanc)) yer açılır"
+            return sonuc
+        case .bulanik:
+            let b = YerAnalizi.bulaniklar(liste, duzler: yerTarayici.duzler)
+            let toplam = b.reduce(Int64(0)) { $0 + $1.boyut }
+            yerOzet = b.isEmpty ? "" : "\(Bicim.sayi(b.count)) bulanık olabilecek fotoğraf · \(Boyut.yaz(toplam)) · silmeden önce bak"
+            return b
+        }
+    }
+
+    /// Kopya ve benzerlerde saklanacak olan dışındakileri seçer (silmek yine düğmeye ve onaya bağlı)
+    func oneriSec() {
+        guard gorunum == .yer, yerTuru == .kopyalar || yerTuru == .benzerler else { altGuncelle(); return }
+        let secilecek = Set(gosterilen.indices.filter { yerRozet[ObjectIdentifier(gosterilen[$0])]?.1 == false }.map { IndexPath(item: $0, section: 0) })
+        izgara.deselectAll(nil)
+        if !secilecek.isEmpty { izgara.selectItems(at: secilecek, scrollPosition: []) }
+        altGuncelle()
+        test?.log("yer-secili:\(secilecek.count)")
+    }
+
+    private func yerIlerledi() {
+        guard gorunum == .yer, yerTuru != .videolar else { return }
+        if gosterilen.isEmpty { bosGuncelle() }
+        altGuncelle()
+    }
+
+    private func yerBitti() {
+        let liste = kaynak.ogeler
+        let kopya = YerAnalizi.kopyalar(liste)
+        func ad(_ g: [YerGrubu]) -> String { g.map { $0.ogeler.map { $0.ad }.joined(separator: "+") }.joined(separator: "|") }
+        test?.log("yer-bitti:kopya=\(ad(kopya)) benzer=\(ad(YerAnalizi.benzerler(liste, kopyaGruplari: kopya))) bulanik=\(YerAnalizi.bulaniklar(liste, duzler: yerTarayici.duzler).map { $0.ad }.joined(separator: ",")) video=\(YerAnalizi.videolar(liste).map { $0.ad }.joined(separator: ","))")
+        test?.log("yer-netlik:" + liste.filter { $0.netlik != nil }.sorted { $0.ad < $1.ad }.map { String(format: "%@=%.0f", $0.ad, $0.netlik!) }.joined(separator: ","))
+        guard gorunum == .yer else { return }
+        listeyiYenile()
+        oneriSec()
+    }
+
+    func windowDidMove(_ notification: Notification) {
+        let k = pencere.frame.origin
+        if let s = sonPencereKonumu, bolum == .telefon || bolum == .pil {
+            let g = max(-1.5, min(1.5, (k.x - s.x) / 30))
+            if abs(g) > 0.05 { panel.telefon.sars(g); pilPaneli.pil.sars(g) }
+        }
+        sonPencereKonumu = k
     }
 
     @objc func tumunuSec() {

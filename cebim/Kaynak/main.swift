@@ -74,13 +74,32 @@ final class TestSurucusu {
             NSApp.appearance = NSAppearance(named: arg == "0" ? .aqua : .darkAqua)
             sonra(1.0)
         case "bolum":
-            ana.bolumAyarla(arg == "foto" ? .fotograflar : arg == "ss" ? .ekran : .telefon)
-            if arg == "ss" { bekleTarama() } else { sonra(2.2) }
-            if arg == "telefon" { DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { self.log("panel-yerlesim:\(ana.panel.yerlesim())") } }
+            let b: Bolum = ["foto": .fotograflar, "ss": .ekran, "yer": .yer, "pil": .pil, "parca": .parca][arg] ?? .telefon
+            ana.bolumAyarla(b)
+            if arg == "ss" { bekleTarama() } else if arg == "yer" { bekleYer() } else { sonra(2.2) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                switch b {
+                case .telefon: self.log("panel-yerlesim:\(ana.panel.yerlesim())")
+                case .pil: self.log("pil-yerlesim:\(ana.pilPaneli.yerlesim())")
+                case .parca: self.log("parca-yerlesim:\(ana.parcaPaneli.yerlesim())")
+                default: break
+                }
+            }
+        case "yer":
+            ana.yerTuruAyarla(["video": .videolar, "kopya": .kopyalar, "benzer": .benzerler, "bulanik": .bulanik][arg] ?? .videolar)
+            bekleYer()
+        case "seviye":
+            // three.js sıvısının anlık seviyesini yaz (dolum animasyonu denetimi)
+            ana.panel.telefon.webSeviye { s in self.log("seviye:\(s.map { String(format: "%.3f", $0) } ?? "yok")"); self.adimBitti() }
         case "bekle": sonra(Double(arg) ?? 1)
         case "cik": NSApp.terminate(nil)
         default: log("bilinmeyen-adim:\(simdiki)"); sonra(0.1)
         }
+    }
+
+    private func bekleYer() {
+        if ana?.yerTarayici.calisiyor == true || ana?.taraniyor == true { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { self.bekleYer() } }
+        else { sonra(1.0) }
     }
 
     private func bekleTarama() {
@@ -129,6 +148,20 @@ enum KomutSatiri {
             let yeni: [String: Any] = ["BatteryData": ["CycleCount": 88, "DesignCapacity": 3561, "MaxCapacity": 3490]]
             let a = PilHesabi.hesapla(io), b = PilHesabi.hesapla(yeni), c = PilHesabi.hesapla([:])
             print("a=\(a.saglik ?? -1)/\(a.dongu ?? -1) b=\(b.saglik ?? -1)/\(b.dongu ?? -1) c=\(c.saglik ?? -1)/\(c.dongu ?? -1)")
+            return 0
+        case "pildetay":
+            // Yeni iOS: değerler IOPMPowerSource ve BatteryData'ya dağılmış, MaxCapacity yüzde
+            let io: [String: Any] = ["CycleCount": 233, "MaxCapacity": 100, "Temperature": 3050, "AppleRawMaxCapacity": 3301,
+                                     "BatteryData": ["DesignCapacity": 3561, "Serial": "F5D3291AB12QWERTY"]]
+            let d = PilHesabi.detay(io)
+            let y = { (s: Int?, dg: Int?, c: Double?, o: Int) in PilYorumu.yorum(saglik: s, dongu: dg, sicaklik: c, ongorulen: o).baslik }
+            print("\(d.saglik ?? -1)|\(d.dongu ?? -1)|\(d.tasarim ?? -1)|\(d.tam ?? -1)|\(d.sicaklik.map { String($0) } ?? "-")|\(PilHesabi.ongorulenDongu("iPhone16,1"))|\(PilHesabi.ongorulenDongu("iPhone15,2"))|\(PilHesabi.ongorulenDongu("iPhone15,4"))|\(y(93, 100, 30, 1000))|\(y(82, 300, nil, 500))|\(y(76, 900, nil, 500))|\(y(nil, nil, nil, 500))")
+            return 0
+        case "parca":
+            let fab = ParcaKontrolu.fabrikaAyikla(["IORegistry": ["Batt": "F5D3291AB12Q".data(using: .utf8)! + Data([0, 0]), "BCMS": "DN8240A7731+ABC", "LCM#": "C0X11"]])
+            let ok: [ParcaTuru: String] = [.pil: "f5d3291ab12q", .arkaKamera: "DN83310ZZ9A", .ekran: "C0X11XYZ"]
+            let p = ParcaKontrolu.karsilastir(okunan: ok, fabrika: fab)
+            print(p.map { "\($0.tur.rawValue)=\($0.durum.rawValue)" }.joined(separator: ",") + "|" + ParcaYorumu.yorum(p).baslik + "|" + (ParcaKontrolu.pilSerisi(["BatteryData": ["Serial": "ABCDEF123"]]) ?? "-"))
             return 0
         case "model":
             let o = TelefonOzeti(toplamBayt: 255_900_000_000)

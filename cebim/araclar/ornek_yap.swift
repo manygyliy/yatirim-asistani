@@ -4,6 +4,7 @@ import Cocoa
 import ImageIO
 import AVFoundation
 import UniformTypeIdentifiers
+import CoreImage
 
 let klasor = URL(fileURLWithPath: CommandLine.arguments[1])
 try? FileManager.default.createDirectory(at: klasor, withIntermediateDirectories: true)
@@ -101,6 +102,38 @@ yaz("IMG_1014.PNG", ekran(2556, 1179, ton: 0.8), tip: .png, ozellik: ssExif, tar
 // Kaydedilmiş saydam görsel (ekran fotoğrafı değil)
 yaz("IMG_1015.PNG", manzara(800, 600, ton: 0.5, saydam: true), tip: .png, ozellik: [:], tarih: "2026:12:21 09:00:00")
 
+// Yer açma denemesi için (eski tarihli, listenin sonunda kalır):
+// IMG_1020 = IMG_1001'in JPG kopyası, IMG_1021/1022 = 2 saniye arayla çok benzer kareler, IMG_1023 = bulanık, IMG_1024 = net, ayrıntılı
+struct Rastgele { var t: UInt64; mutating func s() -> Double { t = t &* 6364136223846793005 &+ 1442695040888963407; return Double(t >> 11) / Double(1 << 53) } }
+func doku(_ w: Int, _ h: Int, tohum: UInt64, kayma: Double = 0, isik: Double = 0) -> CGImage {
+    let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: srgb, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    var r = Rastgele(t: tohum)
+    ctx.setFillColor(renk(r.s(), 0.3, 0.55 + isik)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+    for _ in 0..<260 {
+        let x = r.s() * Double(w) + kayma, y = r.s() * Double(h), b = 8 + r.s() * Double(w) / 7
+        ctx.setFillColor(renk(r.s(), 0.35 + r.s() * 0.5, min(1, 0.25 + r.s() * 0.75 + isik)))
+        if r.s() > 0.5 { ctx.fillEllipse(in: CGRect(x: x, y: y, width: b, height: b * (0.4 + r.s()))) }
+        else { ctx.fill(CGRect(x: x, y: y, width: b * (0.3 + r.s()), height: b * 0.5)) }
+    }
+    // ince ayrıntı (kum/yaprak dokusu)
+    for _ in 0..<5000 {
+        ctx.setFillColor(CGColor(gray: r.s(), alpha: 0.5))
+        ctx.fill(CGRect(x: r.s() * Double(w) + kayma, y: r.s() * Double(h), width: 2, height: 2))
+    }
+    return ctx.makeImage()!
+}
+func bulaniklastir(_ img: CGImage, _ yaricap: Double) -> CGImage {
+    let ci = CIImage(cgImage: img).clampedToExtent().applyingGaussianBlur(sigma: yaricap).cropped(to: CGRect(x: 0, y: 0, width: img.width, height: img.height))
+    return CIContext().createCGImage(ci, from: ci.extent)!
+}
+let ilkTarih = "2026:12:10 10:20:00"
+yaz("IMG_1020.JPG", manzara(1200, 900, ton: 0.58), tip: .jpeg, ozellik: kamera("2026:12:02 09:00:00"), tarih: "2026:12:02 09:00:00")
+yaz("IMG_1021.HEIC", doku(1200, 900, tohum: 77), tip: .heic, ozellik: kamera("2026:12:03 12:00:00"), tarih: "2026:12:03 12:00:00")
+yaz("IMG_1022.HEIC", bulaniklastir(doku(1200, 900, tohum: 77, kayma: 10, isik: 0.03), 1.6), tip: .heic, ozellik: kamera("2026:12:03 12:00:02"), tarih: "2026:12:03 12:00:02")
+yaz("IMG_1023.JPG", bulaniklastir(doku(1200, 900, tohum: 501), 9), tip: .jpeg, ozellik: kamera("2026:12:04 15:00:00"), tarih: "2026:12:04 15:00:00")
+yaz("IMG_1024.JPG", doku(1200, 900, tohum: 902), tip: .jpeg, ozellik: kamera("2026:12:05 15:00:00"), tarih: "2026:12:05 15:00:00")
+_ = ilkTarih
+
 // Video (2 saniye)
 let videoURL = klasor.appendingPathComponent("IMG_1016.MOV")
 try? FileManager.default.removeItem(at: videoURL)
@@ -125,4 +158,27 @@ yazici.finishWriting { sem.signal() }
 sem.wait()
 let vf = DateFormatter(); vf.dateFormat = "yyyy:MM:dd HH:mm:ss"
 try? FileManager.default.setAttributes([.creationDate: vf.date(from: "2026:12:21 18:30:00")!], ofItemAtPath: videoURL.path)
+// İkinci, daha büyük video (6 saniye, 1280x720)
+func videoYaz(_ ad: String, _ w: Int, _ h: Int, kare: Int, tarih: String) {
+    let u = klasor.appendingPathComponent(ad); try? FileManager.default.removeItem(at: u)
+    let yz = try! AVAssetWriter(outputURL: u, fileType: .mov)
+    let gr = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: w, AVVideoHeightKey: h,
+        AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 8_000_000]])
+    let ad2 = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: gr, sourcePixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey as String: w, kCVPixelBufferHeightKey as String: h])
+    yz.add(gr); yz.startWriting(); yz.startSession(atSourceTime: .zero)
+    for k in 0..<kare {
+        while !gr.isReadyForMoreMediaData { Thread.sleep(forTimeInterval: 0.01) }
+        var pb: CVPixelBuffer?
+        CVPixelBufferPoolCreatePixelBuffer(nil, ad2.pixelBufferPool!, &pb)
+        CVPixelBufferLockBaseAddress(pb!, [])
+        let c = CGContext(data: CVPixelBufferGetBaseAddress(pb!), width: w, height: h, bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(pb!), space: srgb, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+        c.draw(doku(w, h, tohum: UInt64(1000 + k)), in: CGRect(x: 0, y: 0, width: w, height: h))
+        CVPixelBufferUnlockBaseAddress(pb!, [])
+        ad2.append(pb!, withPresentationTime: CMTime(value: CMTimeValue(k), timescale: 30))
+    }
+    gr.markAsFinished()
+    let s2 = DispatchSemaphore(value: 0); yz.finishWriting { s2.signal() }; s2.wait()
+    try? FileManager.default.setAttributes([.creationDate: vf.date(from: tarih)!], ofItemAtPath: u.path)
+}
+videoYaz("IMG_1025.MOV", 1280, 720, kare: 90, tarih: "2026:12:01 18:30:00")
 print("Hazır: \(klasor.path)")

@@ -1,5 +1,6 @@
 // Cebim: doluluğu kadar suyla dolan, dalgalanan telefon çizimi. Powered by Feridun Akgüngör
 import Cocoa
+import WebKit
 import QuartzCore
 
 enum Renk {
@@ -28,6 +29,9 @@ enum Renk {
 var hareketAzalt: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
 final class SiviTelefon: NSView {
+    enum Sekil { case telefon, pil }
+    let sekil: Sekil
+    private let uc = CAShapeLayer()         // pilin üstündeki çıkıntı
     /// 0...1 telefonun dolu kısmı
     private(set) var doluluk: CGFloat = 0
     /// 0...1 dolu kısmın fotoğraf ve video olan payı
@@ -48,8 +52,20 @@ final class SiviTelefon: NSView {
     private let kenarKalinlik: CGFloat = 9
     private var ilkCizim = true
 
-    override init(frame: NSRect) {
-        super.init(frame: frame)
+    // three.js ile çizilen gerçekçi sıvı (WebGL). Açılamazsa yukarıdaki katmanlarla çizilen sıvı kalır.
+    private var web: WKWebView?
+    private let ustGorunum = UstKatman()     // çerçeve, Dynamic Island ve cam parıltısı sıvının üstünde
+    private let parilKap = CALayer()
+    private let parilMaske = CAShapeLayer()
+    private(set) var webHazir = false
+    private var bekleyen: (CGFloat, CGFloat, Bool)?
+    /// Test için: three.js sıvısının durumu ("webgl" | "yok:<neden>")
+    var webDurum: ((String) -> Void)?
+
+
+    init(sekil: Sekil) {
+        self.sekil = sekil
+        super.init(frame: .zero)
         wantsLayer = true
         layer?.masksToBounds = false
         let l = layer!
@@ -73,9 +89,19 @@ final class SiviTelefon: NSView {
         }
         parilti.colors = [NSColor.white.withAlphaComponent(0).cgColor, NSColor.white.withAlphaComponent(0.2).cgColor, NSColor.white.withAlphaComponent(0).cgColor]
         parilti.startPoint = CGPoint(x: 0, y: 0.5); parilti.endPoint = CGPoint(x: 1, y: 0.5)
-        icKap.addSublayer(parilti)
-        l.addSublayer(cerceve)
-        l.addSublayer(ada)
+        webKur()
+        ustGorunum.wantsLayer = true
+        addSubview(ustGorunum)
+        let ul = ustGorunum.layer!
+        ul.masksToBounds = false
+        parilKap.mask = parilMaske
+        parilKap.addSublayer(parilti)
+        ul.addSublayer(parilKap)
+        ul.addSublayer(cerceve)
+        ul.addSublayer(ada)
+        ul.addSublayer(uc)
+        ada.isHidden = sekil == .pil
+        uc.isHidden = sekil != .pil
         suGovde.colors = [Renk.su.cgColor, Renk.suKoyu.cgColor]
         suGovde.startPoint = CGPoint(x: 0.5, y: 1); suGovde.endPoint = CGPoint(x: 0.5, y: 0)
         fotoKat.backgroundColor = Renk.foto.cgColor
@@ -96,6 +122,7 @@ final class SiviTelefon: NSView {
             govde.fillColor = Renk.ekranIci.cgColor
             cerceve.strokeColor = Renk.cerceve.cgColor
             ada.backgroundColor = Renk.cerceve.cgColor
+            uc.fillColor = Renk.cerceve.cgColor
             cerceve.shadowColor = Renk.suKoyu.cgColor
         }
     }
@@ -103,8 +130,14 @@ final class SiviTelefon: NSView {
     override func layout() {
         super.layout()
         CATransaction.begin(); CATransaction.setDisableActions(true)
-        let b = bounds
-        let yaricap = b.width * 0.22
+        let tum = bounds
+        let ucYuk: CGFloat = sekil == .pil ? 16 : 0
+        let b = CGRect(x: tum.minX, y: tum.minY, width: tum.width, height: tum.height - ucYuk)
+        let yaricap = b.width * (sekil == .pil ? 0.16 : 0.22)
+        if sekil == .pil {
+            let ug = b.width * 0.34
+            uc.path = CGPath(roundedRect: CGRect(x: b.midX - ug / 2, y: b.maxY - 2, width: ug, height: ucYuk + 2), cornerWidth: 5, cornerHeight: 5, transform: nil)
+        }
         let dis = CGPath(roundedRect: b.insetBy(dx: kenarKalinlik / 2, dy: kenarKalinlik / 2), cornerWidth: yaricap - kenarKalinlik / 2,
                          cornerHeight: yaricap - kenarKalinlik / 2, transform: nil)
         govde.path = dis
@@ -116,6 +149,14 @@ final class SiviTelefon: NSView {
         icKap.frame = ic
         maske.path = CGPath(roundedRect: CGRect(origin: .zero, size: ic.size), cornerWidth: yaricap - kenarKalinlik,
                             cornerHeight: yaricap - kenarKalinlik, transform: nil)
+        ustGorunum.frame = tum
+        parilKap.frame = ic
+        parilMaske.path = maske.path
+        if let w = web {
+            w.frame = ic
+            w.layer?.cornerRadius = yaricap - kenarKalinlik
+            w.layer?.masksToBounds = true
+        }
         let adaG = min(64, b.width * 0.32)
         ada.frame = CGRect(x: b.midX - adaG / 2, y: b.maxY - kenarKalinlik - 10 - 20, width: adaG, height: 20)
         ada.cornerRadius = 10
@@ -157,13 +198,14 @@ final class SiviTelefon: NSView {
         let xler: [CGFloat] = [0.22, 0.62, 0.45]
         for (i, k) in kabarciklar.enumerated() { k.position = CGPoint(x: ic.width * xler[i], y: 14 + CGFloat(i) * 12) }
         dalgaArka.isHidden = doluluk <= 0; dalgaOn.isHidden = doluluk <= 0
-        setAccessibilityLabel(String(format: "Telefonun yüzde %d'si dolu", Int((doluluk * 100).rounded())))
+        setAccessibilityLabel(String(format: sekil == .pil ? "Pil sağlığı yüzde %d" : "Telefonun yüzde %d'si dolu", Int((doluluk * 100).rounded())))
     }
 
     /// Doluluğu ayarlar; ilk seferde su alttan yükselir
     func ayarla(doluluk d: CGFloat, fotoPay f: CGFloat, animasyonlu: Bool = true) {
         let eski = doluluk
         doluluk = max(0, min(1, d)); fotoPay = max(0, min(1, f))
+        webeGonder(doluluk, fotoPay, animasyonlu)
         CATransaction.begin(); CATransaction.setDisableActions(true)
         siviyiYerlestir(animasyon: false)
         CATransaction.commit()
@@ -198,5 +240,80 @@ final class SiviTelefon: NSView {
             g.fillMode = .backwards
             k.add(g, forKey: "kabarcik")
         }
+    }
+
+    // MARK: three.js sıvısı
+
+    private func webKur() {
+        guard ProcessInfo.processInfo.environment["CEBIM_SIVI"] != "eski",
+              let url = Bundle.main.url(forResource: "sivi", withExtension: "html") else { webDurum?("yok:dosya"); return }
+        let ayar = WKWebViewConfiguration()
+        let kopru = Kopru()
+        kopru.sahip = self
+        ayar.userContentController.add(kopru, name: "cebim")
+        ayar.suppressesIncrementalRendering = true
+        let w = WKWebView(frame: .zero, configuration: ayar)
+        w.setValue(false, forKey: "drawsBackground")
+        w.allowsMagnification = false
+        w.allowsBackForwardNavigationGestures = false
+        w.wantsLayer = true
+        w.alphaValue = 0 // hazır olunca görünür; o zamana kadar eski sıvı
+        w.setAccessibilityElement(false)
+        addSubview(w)
+        w.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+        web = w
+    }
+
+    fileprivate func webMesaji(_ m: [String: Any]) {
+        switch m["olay"] as? String {
+        case "hazir":
+            webHazir = true
+            web?.evaluateJavaScript("cebim.hareketAzalt(\(hareketAzalt))", completionHandler: nil)
+            // Su katmanlarını gizle, aynı seviyeyi three.js'e ver (bekleyen dolum varsa onu)
+            let (d, f, a) = bekleyen ?? (doluluk, fotoPay, false)
+            bekleyen = nil
+            webeGonder(d, f, a)
+            NSAnimationContext.runAnimationGroup { c in c.duration = 0.25; web?.animator().alphaValue = 1 }
+            icKap.isHidden = true
+            webDurum?("webgl")
+        case "yok":
+            web?.removeFromSuperview(); web = nil; webHazir = false
+            icKap.isHidden = false
+            webDurum?("yok:\(m["neden"] as? String ?? "?")")
+        default: break
+        }
+    }
+
+    private func webeGonder(_ d: CGFloat, _ f: CGFloat, _ a: Bool) {
+        guard web != nil else { return }
+        guard webHazir else { bekleyen = (d, f, a); return }
+        let js = String(format: "cebim.ayarla(%.4f, %.4f, %@)", Double(d), Double(f), a && !hareketAzalt ? "true" : "false")
+        web?.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    /// Pencere sürüklenince su hafifçe çalkalansın
+    func sars(_ g: CGFloat) {
+        guard webHazir, !hareketAzalt else { return }
+        web?.evaluateJavaScript(String(format: "cebim.sars(%.3f)", Double(g)), completionHandler: nil)
+    }
+
+    /// Test için: three.js tarafındaki anlık seviye
+    func webSeviye(_ bitti: @escaping (Double?) -> Void) {
+        guard webHazir, let w = web else { bitti(nil); return }
+        w.evaluateJavaScript("cebim.seviye()") { r, _ in bitti((r as? NSNumber)?.doubleValue) }
+    }
+}
+
+/// Fare olaylarını alttaki görünümlere bırakan üst katman
+final class UstKatman: NSView {
+    override func hitTest(_ p: NSPoint) -> NSView? { nil }
+}
+
+/// WKWebView mesajlarını zayıf bağla iletir (döngüsel tutmayı önler)
+private final class Kopru: NSObject, WKScriptMessageHandler {
+    weak var sahip: SiviTelefon?
+    func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
+        guard let d = m.body as? [String: Any] else { return }
+        DispatchQueue.main.async { self.sahip?.webMesaji(d) }
     }
 }
