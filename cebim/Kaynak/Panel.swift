@@ -331,7 +331,16 @@ final class TelefonPaneli: NSView {
         let fotoB = medya.hazir ? medya.bayt : 0
         let diger = max(0, dolu - fotoB)
         let doluluk = alanVar ? CGFloat(dolu) / CGFloat(toplam) : 0
-        if gorunur { telefon.ayarla(doluluk: doluluk, fotoPay: dolu > 0 ? CGFloat(min(fotoB, dolu)) / CGFloat(dolu) : 0, animasyonlu: true) }
+        if gorunur {
+            let bostan = telefon.doluluk == 0 && doluluk > 0
+            telefon.ayarla(doluluk: doluluk, fotoPay: dolu > 0 ? CGFloat(min(fotoB, dolu)) / CGFloat(dolu) : 0, animasyonlu: true)
+            SiviTelefon.yaziyiDolumdanSonraGoster([yuzde, doluYazi], dolum: bostan)
+        }
+        // Yazı suyun üstünde kalıyorsa (telefon az doluysa) koyu yaz
+        let suda = doluluk >= 0.58
+        yuzde.textColor = suda ? .white : Renk.cerceve
+        doluYazi.attributedStringValue = NSAttributedString(string: "DOLU", attributes: [.kern: 0.6, .font: NSFont.systemFont(ofSize: 11, weight: .medium),
+                                                                                        .foregroundColor: suda ? NSColor.white.withAlphaComponent(0.85) : Renk.ikincil])
         yuzde.stringValue = alanVar ? "%\(Int((doluluk * 100).rounded()))" : ""
         doluYazi.isHidden = !alanVar
         if alanVar, let k = ozet?.etiketKapasite {

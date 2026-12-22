@@ -305,6 +305,20 @@ final class SiviTelefon: NSView {
         else if web != nil { bekleyen = nil }
     }
 
+    /// Boştan dolarken yazılar su gelince belirsin: üstteki yazıyı dolum bitince göster
+    static func yaziyiDolumdanSonraGoster(_ yazilar: [NSView], dolum: Bool) {
+        guard dolum, !hareketAzalt else { return }   // dolum sürüyorsa başlamış belirme bozulmasın
+        for y in yazilar {
+            y.wantsLayer = true
+            y.layer?.removeAnimation(forKey: "belir")
+            let a = CABasicAnimation(keyPath: "opacity")
+            a.fromValue = 0; a.toValue = 1; a.duration = 0.5
+            a.beginTime = CACurrentMediaTime() + 1.9; a.fillMode = .backwards
+            y.layer?.opacity = 1
+            y.layer?.add(a, forKey: "belir")
+        }
+    }
+
     /// Pencere sürüklenince su hafifçe çalkalansın
     func sars(_ g: CGFloat) {
         guard webHazir, !hareketAzalt else { return }

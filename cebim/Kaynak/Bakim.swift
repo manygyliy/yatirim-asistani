@@ -225,10 +225,17 @@ final class PilPaneli: NSView {
         yorum.ayarla(o == nil ? Yorum(ton: .bilinmiyor, baslik: "Pil bilgisi okunamadı", aciklama: "Kabloyu çıkarıp yeniden takmayı ya da telefonda \"Güven\"e dokunmayı dene.")
                               : PilYorumu.yorum(saglik: o?.pilSagligi, dongu: o?.dongu, sicaklik: o?.sicaklik, ongorulen: ongorulen))
         let s = o?.pilSagligi
-        if gorunur { pil.ayarla(doluluk: CGFloat(s ?? 0) / 100, fotoPay: 0, animasyonlu: true) }
+        if gorunur {
+            let bostan = pil.doluluk == 0 && (s ?? 0) > 0
+            pil.ayarla(doluluk: CGFloat(s ?? 0) / 100, fotoPay: 0, animasyonlu: true)
+            SiviTelefon.yaziyiDolumdanSonraGoster([yuzde, saglikYazi], dolum: bostan)
+        }
         yuzde.stringValue = s.map { "%\($0)" } ?? "?"
         saglikYazi.isHidden = s == nil
-        yuzde.textColor = s == nil ? Renk.ucuncul : .white
+        let suda = (s ?? 0) >= 60
+        yuzde.textColor = suda ? .white : Renk.cerceve
+        saglikYazi.attributedStringValue = NSAttributedString(string: "SAĞLIK", attributes: [.kern: 0.6, .font: NSFont.systemFont(ofSize: 11, weight: .medium),
+                                                                                           .foregroundColor: suda ? NSColor.white.withAlphaComponent(0.88) : Renk.ikincil])
         altYazi.stringValue = o?.dongu.map { "\(Bicim.sayi($0)) döngü" } ?? ""
         let ilk = gorunur && !gosterildi
         if gorunur { gosterildi = true }
