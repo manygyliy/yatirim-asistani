@@ -90,7 +90,7 @@ bekle "adim-bitti:bolum:telefon" 200 && sleep 0.3 && cek "panel-bilgi-yok"
 kontrol "bilgi okunamayınca da panel açılır" "bitir"
 
 echo "--- Sıvı: açılışta boştan dolar (three.js)"
-baslat CEBIM_DEMO="$ORN" CEBIM_TEST="seviye;bekle:0.6;seviye;bekle:3;seviye;bekle:0.5;cik"
+baslat CEBIM_DEMO="$ORN" CEBIM_HAREKET=1 CEBIM_TEST="seviye;bekle:0.6;seviye;bekle:3;seviye;bekle:0.5;cik"
 bekle "adim:seviye" 200 && sleep 0.15 && cek "dolum-1"
 bekle "adim-bitti:bekle:0.6" && cek "dolum-2"
 bekle "adim-bitti:bekle:3" && sleep 0.2 && cek "dolum-3"

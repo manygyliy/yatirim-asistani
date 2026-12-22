@@ -103,7 +103,11 @@ enum YerAnalizi {
         // Fotoğraflar: aynı ölçü ve neredeyse aynı iz
         let fotolar = ogeler.filter { $0.tur == .foto && $0.iz != nil }
         for (_, kova) in Dictionary(grouping: fotolar, by: boyutAnahtari) where kova.count > 1 {
-            gruplar += birlestir(kova) { Gorsel.fark($0.iz!, $1.iz!) <= Gorsel.kopyaFarki && Gorsel.renkFarki($0.renk, $1.renk) <= 14 }
+            gruplar += birlestir(kova) { a, b in
+                // Aynı kare: iz ve renk neredeyse aynı, çekim anı aynı (ya da biri tarihsiz). Arka arkaya çekilenler Benzerler'e gider.
+                let ayniAn = a.tarih == nil || b.tarih == nil || abs(a.tarih!.timeIntervalSince(b.tarih!)) <= 1
+                return ayniAn && Gorsel.fark(a.iz!, b.iz!) <= Gorsel.kopyaFarki && Gorsel.renkFarki(a.renk, b.renk) <= 14
+            }
         }
         // Videolar: aynı süre, ölçü ve boyut
         let videolar = ogeler.filter { $0.tur == .video && $0.boyut > 0 }

@@ -39,13 +39,14 @@ final class DemoTelefon: TelefonKaynagi {
 
     private func yukle() {
         let fm = FileManager.default
-        let dosyalar = (try? fm.contentsOfDirectory(at: klasor, includingPropertiesForKeys: [.creationDateKey, .fileSizeKey], options: .skipsHiddenFiles)) ?? []
+        let dosyalar = (try? fm.contentsOfDirectory(at: klasor, includingPropertiesForKeys: [.creationDateKey, .contentModificationDateKey, .fileSizeKey], options: .skipsHiddenFiles)) ?? []
         var liste: [Oge] = []
         for u in dosyalar {
             guard let tur = Oge.tur(adi: u.lastPathComponent, uti: nil) else { continue }
-            let deg = try? u.resourceValues(forKeys: [.creationDateKey, .fileSizeKey])
+            let deg = try? u.resourceValues(forKeys: [.creationDateKey, .contentModificationDateKey, .fileSizeKey])
             var w = 0, h = 0, sure = 0.0
-            var tarih = deg?.creationDate
+            // Kopyalanınca oluşturma tarihi bozulabilir: ikisinden eskisi
+            var tarih = [deg?.creationDate, deg?.contentModificationDate].compactMap { $0 }.min()
             if tur == .foto, let src = CGImageSourceCreateWithURL(u as CFURL, nil),
                let p = CGImageSourceCopyPropertiesAtIndex(src, CGImageSourceGetPrimaryImageIndex(src), nil) as? [CFString: Any] {
                 w = (p[kCGImagePropertyPixelWidth] as? Int) ?? 0

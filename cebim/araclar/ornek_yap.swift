@@ -127,7 +127,7 @@ func bulaniklastir(_ img: CGImage, _ yaricap: Double) -> CGImage {
     return CIContext().createCGImage(ci, from: ci.extent)!
 }
 let ilkTarih = "2026:12:10 10:20:00"
-yaz("IMG_1020.JPG", manzara(1200, 900, ton: 0.58), tip: .jpeg, ozellik: kamera("2026:12:02 09:00:00"), tarih: "2026:12:02 09:00:00")
+yaz("IMG_1020.JPG", manzara(1200, 900, ton: 0.58), tip: .jpeg, ozellik: kamera("2026:12:10 10:20:00"), tarih: "2026:12:02 09:00:00")   // aynı çekim anı (kopya)
 yaz("IMG_1021.HEIC", doku(1200, 900, tohum: 77), tip: .heic, ozellik: kamera("2026:12:03 12:00:00"), tarih: "2026:12:03 12:00:00")
 yaz("IMG_1022.HEIC", bulaniklastir(doku(1200, 900, tohum: 77, kayma: 10, isik: 0.03), 1.6), tip: .heic, ozellik: kamera("2026:12:03 12:00:02"), tarih: "2026:12:03 12:00:02")
 yaz("IMG_1023.JPG", bulaniklastir(doku(1200, 900, tohum: 501), 9), tip: .jpeg, ozellik: kamera("2026:12:04 15:00:00"), tarih: "2026:12:04 15:00:00")
@@ -157,7 +157,7 @@ let sem = DispatchSemaphore(value: 0)
 yazici.finishWriting { sem.signal() }
 sem.wait()
 let vf = DateFormatter(); vf.dateFormat = "yyyy:MM:dd HH:mm:ss"
-try? FileManager.default.setAttributes([.creationDate: vf.date(from: "2026:12:21 18:30:00")!], ofItemAtPath: videoURL.path)
+try? FileManager.default.setAttributes([.creationDate: vf.date(from: "2026:12:21 18:30:00")!, .modificationDate: vf.date(from: "2026:12:21 18:30:00")!], ofItemAtPath: videoURL.path)
 // İkinci, daha büyük video (6 saniye, 1280x720)
 func videoYaz(_ ad: String, _ w: Int, _ h: Int, kare: Int, tarih: String) {
     let u = klasor.appendingPathComponent(ad); try? FileManager.default.removeItem(at: u)
@@ -178,7 +178,7 @@ func videoYaz(_ ad: String, _ w: Int, _ h: Int, kare: Int, tarih: String) {
     }
     gr.markAsFinished()
     let s2 = DispatchSemaphore(value: 0); yz.finishWriting { s2.signal() }; s2.wait()
-    try? FileManager.default.setAttributes([.creationDate: vf.date(from: tarih)!], ofItemAtPath: u.path)
+    try? FileManager.default.setAttributes([.creationDate: vf.date(from: tarih)!, .modificationDate: vf.date(from: tarih)!], ofItemAtPath: u.path)
 }
 videoYaz("IMG_1025.MOV", 1280, 720, kare: 90, tarih: "2026:12:01 18:30:00")
 print("Hazır: \(klasor.path)")

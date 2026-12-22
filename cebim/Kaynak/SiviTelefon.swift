@@ -26,7 +26,11 @@ enum Renk {
     static let ucuncul = dinamik(hex(0x5D6D75), hex(0x8D9AA0))
 }
 
-var hareketAzalt: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+var hareketAzalt: Bool {
+    // Testte hareket denetimi için zorlanabilir (CEBIM_HAREKET=1)
+    if ProcessInfo.processInfo.environment["CEBIM_HAREKET"] == "1" { return false }
+    return NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+}
 
 final class SiviTelefon: NSView {
     enum Sekil { case telefon, pil }
