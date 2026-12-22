@@ -19,7 +19,15 @@ final class CubukSatir: NSView {
     private let cubukAlani = NSView()
     private(set) var oran: CGFloat = 0
     private var renk: NSColor = Renk.su
-    var cubukVar = true { didSet { cubukAlani.isHidden = !cubukVar } }
+    private var cubuklu: NSLayoutConstraint!
+    private var cubuksuz: NSLayoutConstraint!
+    /// Çubuk yoksa satır yazıya göre ortalanır
+    var cubukVar = true {
+        didSet {
+            cubukAlani.isHidden = !cubukVar
+            cubuklu.isActive = cubukVar; cubuksuz.isActive = !cubukVar
+        }
+    }
 
     init(_ etiket: String) {
         super.init(frame: .zero)
@@ -45,8 +53,10 @@ final class CubukSatir: NSView {
             cubukAlani.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
             cubukAlani.topAnchor.constraint(equalTo: sol.bottomAnchor, constant: 8),
             cubukAlani.heightAnchor.constraint(equalToConstant: 3),
-            bottomAnchor.constraint(equalTo: cubukAlani.bottomAnchor, constant: 11),
         ])
+        cubuklu = bottomAnchor.constraint(equalTo: cubukAlani.bottomAnchor, constant: 11)
+        cubuksuz = bottomAnchor.constraint(equalTo: sol.bottomAnchor, constant: 11)
+        cubuklu.isActive = true
         sag.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
         sol.setContentCompressionResistancePriority(.defaultHigh + 1, for: .horizontal)
     }
@@ -152,7 +162,7 @@ final class PanelDugmesi: NSButton {
         return NSSize(width: ceil(g) + 34, height: 38)
     }
     func metinAyarla(_ m: String) { metin = m; renkler(); invalidateIntrinsicContentSize() }
-    override var isEnabled: Bool { didSet { alphaValue = isEnabled ? 1 : 0.45 } }
+    override var isEnabled: Bool { didSet { alphaValue = isEnabled ? 1 : 0.55 } }
     override func viewDidChangeEffectiveAppearance() { renkler() }
     func renkler() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
