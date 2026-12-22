@@ -30,10 +30,5 @@ if [ -f "$IK/Assets.car" ]; then cp "$IK/Assets.car" "$APP/Contents/Resources/";
 
 codesign --force --sign - --timestamp=none "$APP"
 codesign --verify --strict --verbose=2 "$APP"
-# Tek dosya: Cebim.dmg (çift tıkla, Cebim'i aç ya da Uygulamalar'a sürükle)
-DMG="$OUT/dmg"; mkdir -p "$DMG"
-cp -R "$APP" "$DMG/"
-ln -s /Applications "$DMG/Uygulamalar"
-hdiutil create -volname "Cebim" -srcfolder "$DMG" -fs HFS+ -format UDZO -ov "$OUT/Cebim.dmg"
-hdiutil verify "$OUT/Cebim.dmg"
-echo "Hazır: $OUT/Cebim.dmg"
+(cd "$OUT" && ditto -c -k --keepParent "Cebim.app" "Cebim.zip")
+echo "Hazır: $OUT/Cebim.zip"
