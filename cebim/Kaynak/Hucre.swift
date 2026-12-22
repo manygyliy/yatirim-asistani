@@ -1,0 +1,142 @@
+// Cebim: ızgaradaki küçük resim hücresi ve ızgara. Powered by Feridun Akgüngör
+import Cocoa
+
+/// Sütun sayısını pencere genişliğine göre ayarlayan, hücreleri tam ortalayan düzen
+final class IzgaraDuzeni: NSCollectionViewFlowLayout {
+    let hedef: CGFloat = 150, bosluk: CGFloat = 6, kenar: CGFloat = 16
+
+    override func prepare() {
+        if let cv = collectionView {
+            let w = cv.bounds.width
+            let sutun = max(2, Int((w - 2 * kenar + bosluk) / (hedef + bosluk)))
+            let boy = floor((w - 2 * kenar - CGFloat(sutun - 1) * bosluk) / CGFloat(sutun))
+            let artan = w - CGFloat(sutun) * boy - CGFloat(sutun - 1) * bosluk
+            itemSize = NSSize(width: boy, height: boy)
+            minimumInteritemSpacing = bosluk
+            minimumLineSpacing = bosluk
+            sectionInset = NSEdgeInsets(top: kenar, left: floor(artan / 2), bottom: kenar, right: artan - floor(artan / 2))
+        }
+        super.prepare()
+    }
+
+    override func shouldInvalidateLayout(forBoundsChange yeni: NSRect) -> Bool {
+        yeni.width != (collectionView?.bounds.width ?? 0) || super.shouldInvalidateLayout(forBoundsChange: yeni)
+    }
+}
+
+/// Tek tıkla seç/bırak (Cmd ya da Shift ile normal davranış, boş yerden sürükleyerek çoklu seçim)
+final class Izgara: NSCollectionView {
+    override func mouseDown(with e: NSEvent) {
+        let p = convert(e.locationInWindow, from: nil)
+        if e.modifierFlags.intersection([.shift, .command]).isEmpty, let ip = indexPathForItem(at: p) {
+            window?.makeFirstResponder(self)
+            if selectionIndexPaths.contains(ip) {
+                deselectItems(at: [ip]); delegate?.collectionView?(self, didDeselectItemsAt: [ip])
+            } else {
+                selectItems(at: [ip], scrollPosition: []); delegate?.collectionView?(self, didSelectItemsAt: [ip])
+            }
+            return
+        }
+        super.mouseDown(with: e)
+    }
+}
+
+final class HucreGorunum: NSView {
+    let resim = CALayer()
+    let golge = CAGradientLayer()
+    let videoIkon = NSImageView()
+    let sureEtiket = NSTextField(labelWithString: "")
+    let isaret = NSImageView()
+    let isaretZemin = NSView()
+
+    var secili = false { didSet { needsDisplay = true; needsLayout = true; guncelle() } }
+    var video = false { didSet { guncelle() } }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.masksToBounds = false
+        resim.contentsGravity = .resizeAspectFill
+        resim.masksToBounds = true
+        resim.cornerRadius = 6
+        layer?.addSublayer(resim)
+        golge.colors = [NSColor.clear.cgColor, NSColor.black.withAlphaComponent(0.55).cgColor]
+        golge.startPoint = CGPoint(x: 0.5, y: 1); golge.endPoint = CGPoint(x: 0.5, y: 0)
+        resim.addSublayer(golge)
+
+        videoIkon.image = NSImage(systemSymbolName: "video.fill", accessibilityDescription: "video")
+        videoIkon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 10, weight: .semibold)
+        videoIkon.contentTintColor = .white
+        sureEtiket.font = .monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
+        sureEtiket.textColor = .white
+        isaretZemin.wantsLayer = true
+        isaretZemin.layer?.backgroundColor = NSColor.white.cgColor
+        isaret.image = NSImage(systemSymbolName: "checkmark.circle.fill", accessibilityDescription: "seçili")
+        isaret.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 20, weight: .regular)
+        isaret.contentTintColor = .controlAccentColor
+        for v in [videoIkon, sureEtiket, isaretZemin, isaret] { addSubview(v) }
+        guncelle()
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var wantsUpdateLayer: Bool { true }
+    override var isFlipped: Bool { true }
+
+    override func updateLayer() {
+        resim.backgroundColor = NSColor.quaternaryLabelColor.cgColor
+        resim.borderColor = NSColor.controlAccentColor.cgColor
+        resim.borderWidth = secili ? 3 : 0
+    }
+
+    override func layout() {
+        super.layout()
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        resim.frame = bounds
+        golge.frame = CGRect(x: 0, y: bounds.height - 30, width: bounds.width, height: 30)
+        CATransaction.commit()
+        let d: CGFloat = 22
+        isaret.frame = NSRect(x: bounds.width - d - 6, y: 6, width: d, height: d)
+        isaretZemin.frame = isaret.frame.insetBy(dx: 3, dy: 3)
+        isaretZemin.layer?.cornerRadius = isaretZemin.frame.width / 2
+        sureEtiket.sizeToFit()
+        let h = sureEtiket.frame.height
+        videoIkon.frame = NSRect(x: 7, y: bounds.height - 7 - h, width: 14, height: h)
+        sureEtiket.frame.origin = NSPoint(x: videoIkon.frame.maxX + 3, y: bounds.height - 7 - h)
+    }
+
+    func guncelle() {
+        isaret.isHidden = !secili
+        isaretZemin.isHidden = !secili
+        videoIkon.isHidden = !video
+        sureEtiket.isHidden = !video
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        golge.isHidden = !video
+        CATransaction.commit()
+    }
+
+    func resimAyarla(_ r: NSImage?) {
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        resim.contents = r
+        CATransaction.commit()
+    }
+}
+
+final class Hucre: NSCollectionViewItem {
+    static let kimlik = NSUserInterfaceItemIdentifier("Hucre")
+    weak var oge: Oge?
+    var gorunum: HucreGorunum { view as! HucreGorunum }
+
+    override func loadView() { view = HucreGorunum(frame: NSRect(x: 0, y: 0, width: 150, height: 150)) }
+
+    override var isSelected: Bool { didSet { gorunum.secili = isSelected } }
+
+    func doldur(_ o: Oge) {
+        oge = o
+        gorunum.video = o.tur == .video
+        gorunum.sureEtiket.stringValue = o.tur == .video ? Bicim.sure(o.sure) : ""
+        gorunum.resimAyarla(o.kucukResim)
+        gorunum.secili = isSelected
+        gorunum.needsLayout = true
+        view.setAccessibilityLabel(o.ad)
+    }
+}

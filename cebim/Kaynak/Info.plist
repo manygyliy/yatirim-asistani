@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>tr</string>
+	<key>CFBundleName</key><string>Cebim</string>
+	<key>CFBundleDisplayName</key><string>Cebim</string>
+	<key>CFBundleExecutable</key><string>Cebim</string>
+	<key>CFBundleIdentifier</key><string>com.feridunakgungor.cebim</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundleIconName</key><string>AppIcon</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>1.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>LSMinimumSystemVersion</key><string>12.0</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.photography</string>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSPrincipalClass</key><string>NSApplication</string>
+	<key>NSHumanReadableCopyright</key><string>Powered by Feridun Akgüngör</string>
+	<key>NSCameraUsageDescription</key><string>Kabloyla bağlı iPhone'daki fotoğrafları göstermek için.</string>
+	<key>NSDesktopFolderUsageDescription</key><string>Telefondan alınanları seçtiğin klasöre kaydetmek için.</string>
+	<key>NSDocumentsFolderUsageDescription</key><string>Telefondan alınanları seçtiğin klasöre kaydetmek için.</string>
+	<key>NSDownloadsFolderUsageDescription</key><string>Telefondan alınanları seçtiğin klasöre kaydetmek için.</string>
+	<key>NSRemovableVolumesUsageDescription</key><string>Telefondan alınanları seçtiğin klasöre kaydetmek için.</string>
+	<key>NSNetworkVolumesUsageDescription</key><string>Telefondan alınanları seçtiğin klasöre kaydetmek için.</string>
+</dict>
+</plist>

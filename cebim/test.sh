@@ -1,0 +1,104 @@
+#!/bin/bash
+# Cebim testleri (macOS'ta, yap.sh'tan sonra). Gerçek iPhone yok: sahte telefon klasörüyle denenir.
+set -uo pipefail
+cd "$(dirname "$0")"
+APP="$PWD/build/Cebim.app"
+BIN="$APP/Contents/MacOS/Cebim"
+EKRAN="$PWD/build/ekran"; mkdir -p "$EKRAN"
+HATA=0
+kontrol() { if eval "$2"; then echo "GEÇTİ: $1"; else echo "KALDI: $1"; HATA=1; fi; }
+bilgi() { "$BIN" --test bilgi "$1"; }
+
+echo "--- Paket"
+lipo -archs "$BIN"
+kontrol "iki mimari (Intel + Apple Silicon)" "lipo -archs '$BIN' | grep -q x86_64 && lipo -archs '$BIN' | grep -q arm64"
+kontrol "imza geçerli" "codesign --verify --strict '$APP'"
+
+ORN=$(mktemp -d)/telefon
+swift araclar/ornek_yap.swift "$ORN" || { echo "KALDI: örnek dosyalar üretilemedi"; HATA=1; }
+ls -la "$ORN"
+
+echo "--- Ekran fotoğrafı kararı"
+for f in IMG_1011.PNG IMG_1012.PNG IMG_1013.HEIC IMG_1014.PNG; do
+  kontrol "$f ekran fotoğrafı" "[ \"\$('$BIN' --test ss '$ORN/$f')\" = evet ]"
+done
+for f in IMG_1001.HEIC IMG_1009.JPG IMG_1010.HEIC IMG_1015.PNG; do
+  kontrol "$f ekran fotoğrafı değil" "[ \"\$('$BIN' --test ss '$ORN/$f')\" = hayir ]"
+done
+echo "  PNG içine yazılan EXIF yorumu: $(bilgi "$ORN/IMG_1011.PNG")"
+
+echo "--- JPG yapma"
+OUT=$(mktemp -d)/cikti
+J=$("$BIN" --test donustur "$ORN/IMG_1001.HEIC" "$OUT" 1765000000); echo "  $J: $(bilgi "$J")"
+kontrol "HEIC -> .jpg" "[ \"\$(basename '$J')\" = IMG_1001.jpg ]"
+kontrol "bicim jpeg" "bilgi '$J' | grep -q 'bicim=public.jpeg'"
+kontrol "boyut aynı (küçültme yok)" "bilgi '$J' | grep -q 'gen=1200 yuk=900'"
+kontrol "kamera bilgisi korunur" "bilgi '$J' | grep -q 'marka=Apple'"
+kontrol "konum korunur" "bilgi '$J' | grep -q 'gps=40.99'"
+kontrol "çekim tarihi korunur" "bilgi '$J' | grep -q 'tarih=2026:12:10'"
+kontrol "dosya tarihi fotoğrafın tarihi" "[ \"\$(stat -f %m '$J')\" = 1765000000 ]"
+K=$(stat -f %z "$J"); echo "  jpg boyutu: $K bayt"
+kontrol "yüksek kalite (çok küçük değil)" "[ $K -gt 60000 ]"
+J=$("$BIN" --test donustur "$ORN/IMG_1003.HEIC" "$OUT")
+kontrol "döndürme bilgisi korunur" "bilgi '$J' | grep -q 'yon=6'"
+J=$("$BIN" --test donustur "$ORN/IMG_1009.JPG" "$OUT")
+kontrol "JPG olduğu gibi kopyalanır" "cmp -s '$J' '$ORN/IMG_1009.JPG'"
+J=$("$BIN" --test donustur "$ORN/IMG_1016.MOV" "$OUT")
+kontrol "video olduğu gibi kopyalanır" "cmp -s '$J' '$ORN/IMG_1016.MOV'"
+J=$("$BIN" --test donustur "$ORN/IMG_1015.PNG" "$OUT"); echo "  saydam: $(bilgi "$J")"
+kontrol "saydam PNG -> beyaz zeminli JPG" "bilgi '$J' | grep -q 'saydam=false' && bilgi '$J' | grep -q 'kose=255,255,255'"
+J=$("$BIN" --test donustur "$ORN/IMG_1011.PNG" "$OUT")
+kontrol "ekran fotoğrafı PNG -> JPG" "bilgi '$J' | grep -q 'bicim=public.jpeg gen=1179 yuk=2556'"
+J=$("$BIN" --test donustur "$ORN/IMG_1001.HEIC" "$OUT")
+kontrol "üstüne yazmaz ('IMG_1001 2.jpg')" "[ \"\$(basename '$J')\" = 'IMG_1001 2.jpg' ]"
+
+# --- Arayüz
+LOG=""; PID=""
+baslat() { LOG=$(mktemp); env CEBIM_TEST_LOG="$LOG" "$@" "$BIN" >/dev/null 2>&1 & PID=$!; }
+bekle() { for i in $(seq 1 ${2:-150}); do grep -q -- "$1" "$LOG" 2>/dev/null && return 0; sleep 0.1; done; echo "  (beklenen yok: $1)"; return 1; }
+cek() { screencapture -x "$EKRAN/$1.png" || echo "  ekran görüntüsü alınamadı: $1"; }
+bitir() { for i in $(seq 1 50); do kill -0 $PID 2>/dev/null || return 0; sleep 0.1; done; kill $PID 2>/dev/null; echo "  (kendisi kapanmadı)"; return 1; }
+
+echo "--- Bağlantı ekranları"
+for d in araniyor kilitli okunuyor; do
+  baslat CEBIM_DEMO="$ORN" CEBIM_DEMO_DURUM=$d CEBIM_TEST="bekle:1.5;cik"
+  bekle "adim:bekle" 100 && sleep 0.5 && cek "durum-$d"
+  kontrol "$d ekranı açıldı ve kapandı" "bitir"
+done
+
+echo "--- Gerçek telefon modu (bağlı telefon yok)"
+LOG=$(mktemp); "$BIN" >/dev/null 2>&1 & PID=$!
+sleep 4; cek "gercek-ilk-acilis"
+kontrol "gerçek modda çökmeden açık kalır" "kill -0 $PID"
+kill $PID 2>/dev/null; sleep 0.5
+
+echo "--- Liste, seçim, ekran fotoğrafları, silme, Mac'e alma"
+TEL=$(mktemp -d)/tel; cp -R "$ORN" "$TEL"
+AL=$(mktemp -d)/Cebim
+ADIMLAR="bekle:1;sec:3;bekle:1.5;koyu:1;bekle:1.5;koyu:0;gorunum:ss;bekle:1.5;sec:hepsi;bekle:1;sil;gorunum:tumu;bekle:1;silkutusu:1;hedef:$AL;sec:4;aktar;bekle:1;cik"
+baslat CEBIM_DEMO="$TEL" CEBIM_DEMO_ICLOUD=1 CEBIM_DEMO_YAVAS=1 CEBIM_TEST="$ADIMLAR"
+bekle "adim:bekle:1" 120 && sleep 0.6 && cek "liste"
+bekle "adim-bitti:sec:3" && cek "secili"
+bekle "adim-bitti:koyu:1" && sleep 0.5 && cek "koyu"
+bekle "adim-bitti:gorunum:ss" 200 && cek "ekran-fotograflari"
+bekle "soru:" && sleep 0.6 && cek "sil-onay"
+bekle "bilgi:" && sleep 0.6 && cek "silindi"
+bekle "adim:aktar" && bekle "soru:.*Mac'e" && sleep 0.6 && cek "al-onay"
+sleep 1.6; cek "aliniyor"
+bekle "aktar-sonuc" 300 && sleep 0.6 && cek "alindi"
+kontrol "uygulama kapandı" "bitir"
+echo "  log:"; sed 's/^/    /' "$LOG"
+kontrol "ekran fotoğrafları doğru bulundu" "grep -q 'ss-bitti:IMG_1011.PNG,IMG_1012.PNG,IMG_1013.HEIC,IMG_1014.PNG' '$LOG'"
+kontrol "4 ekran fotoğrafı telefondan silindi" "grep -q 'silindi:4' '$LOG' && [ ! -e '$TEL/IMG_1011.PNG' ] && [ ! -e '$TEL/IMG_1014.PNG' ] && [ -e '$TEL/IMG_1001.HEIC' ]"
+ls -la "$AL" 2>/dev/null
+kontrol "4 öğe alındı ve telefondan silindi" "grep -q 'aktar-sonuc:alinan=4 silinen=4 hata=0' '$LOG'"
+kontrol "alınanlar: video aynı, fotoğraflar JPG" "[ -f '$AL/IMG_1016.MOV' ] && [ -f '$AL/IMG_1015.jpg' ] && [ -f '$AL/IMG_1010.jpg' ] && [ -f '$AL/IMG_1009.JPG' ]"
+kontrol "alınanlar telefondan silindi, diğerleri duruyor" "[ ! -e '$TEL/IMG_1016.MOV' ] && [ ! -e '$TEL/IMG_1010.HEIC' ] && [ -e '$TEL/IMG_1008.HEIC' ]"
+
+echo "--- Hakkında penceresi"
+baslat CEBIM_DEMO="$ORN" CEBIM_DEMO_DURUM=araniyor CEBIM_TEST="bekle:4;cik"
+bekle "adim:bekle" 100
+osascript -e 'tell application "System Events" to tell (first process whose unix id is '"$PID"') to click menu item "Cebim Hakkında" of menu 1 of menu bar item 2 of menu bar 1' 2>&1 || true
+sleep 1; cek "hakkinda"
+bitir
+exit $HATA

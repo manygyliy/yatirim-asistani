@@ -1,0 +1,198 @@
+// Cebim: Kabloyla bağlı iPhone'daki fotoğraf ve videoları gösterir, seçilenleri Mac'e JPG olarak alır, telefondan siler.
+// Powered by Feridun Akgüngör
+import Cocoa
+import ImageIO
+
+/// Otomatik testler için: CEBIM_TEST="sec:hepsi;aktar;cik" gibi adımları sırayla yürütür, CEBIM_TEST_LOG dosyasına yazar.
+final class TestSurucusu {
+    weak var ana: AnaPencere?
+    private var adimlar: [String]
+    private var basladi = false
+    private var simdiki = ""
+    private let logYolu: String?
+
+    init?(_ env: [String: String]) {
+        guard let t = env["CEBIM_TEST"] else { return nil }
+        adimlar = t.split(separator: ";").map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        logYolu = env["CEBIM_TEST_LOG"]
+        if env["CEBIM_DEMO_DURUM"] != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.hazir() }
+        }
+    }
+
+    func log(_ s: String) {
+        guard let p = logYolu else { return }
+        let satir = s.replacingOccurrences(of: "\n", with: " ") + "\n"
+        if let h = FileHandle(forWritingAtPath: p) { h.seekToEndOfFile(); h.write(satir.data(using: .utf8)!); h.closeFile() }
+        else { FileManager.default.createFile(atPath: p, contents: satir.data(using: .utf8)) }
+    }
+
+    func hazir() {
+        guard !basladi else { return }
+        basladi = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { self.sonraki() }
+    }
+
+    func otomatikBas(_ a: NSAlert) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { a.buttons.first?.performClick(nil) }
+    }
+
+    func adimBitti() {
+        guard !simdiki.isEmpty else { return }
+        log("adim-bitti:\(simdiki)")
+        simdiki = ""
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.sonraki() }
+    }
+
+    private func sonra(_ s: Double) { DispatchQueue.main.asyncAfter(deadline: .now() + s) { self.adimBitti() } }
+
+    private func sonraki() {
+        guard let ana = ana, !adimlar.isEmpty else { return }
+        simdiki = adimlar.removeFirst()
+        log("adim:\(simdiki)")
+        let p = simdiki.split(separator: ":", maxSplits: 1).map(String.init)
+        let arg = p.count > 1 ? p[1] : ""
+        switch p[0] {
+        case "sec":
+            if arg == "hepsi" { ana.izgara.selectAll(nil) } else { ana.ilkleriSec(Int(arg) ?? 1) }
+            ana.collectionView(ana.izgara, didSelectItemsAt: [])
+            log("secili:\(ana.seciliOgeler.count)")
+            sonra(0.8)
+        case "gorunum":
+            ana.gorunumAyarla(arg == "ss" ? .ekran : .tumu)
+            bekleTarama()
+        case "silkutusu":
+            ana.silKutusu.state = arg == "1" ? .on : .off
+            ana.silKutusuDegisti()
+            sonra(0.2)
+        case "hedef":
+            ana.hedefKlasor = URL(fileURLWithPath: arg)
+            sonra(0.2)
+        case "aktar": ana.aktarTiklandi()
+        case "sil": ana.silTiklandi()
+        case "koyu":
+            NSApp.appearance = NSAppearance(named: arg == "0" ? .aqua : .darkAqua)
+            sonra(1.0)
+        case "bekle": sonra(Double(arg) ?? 1)
+        case "cik": NSApp.terminate(nil)
+        default: log("bilinmeyen-adim:\(simdiki)"); sonra(0.1)
+        }
+    }
+
+    private func bekleTarama() {
+        if ana?.taraniyor == true { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { self.bekleTarama() } }
+        else { sonra(1.0) }
+    }
+}
+
+/// Komut satırı testleri (CI'da): --test donustur <dosya> <klasor> | --test ss <dosya>
+enum KomutSatiri {
+    static func calistir(_ a: [String]) -> Int32 {
+        guard let komut = a.first else { return 2 }
+        switch komut {
+        case "donustur":
+            guard a.count >= 3 else { return 2 }
+            let gecici = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try? FileManager.default.createDirectory(at: gecici, withIntermediateDirectories: true)
+            let kaynak = URL(fileURLWithPath: a[1])
+            let kopya = gecici.appendingPathComponent(kaynak.lastPathComponent)
+            do {
+                try FileManager.default.copyItem(at: kaynak, to: kopya)
+                let tarih = a.count > 3 ? Date(timeIntervalSince1970: Double(a[3]) ?? 0) : nil
+                let son = try Donusturucu.yerlestir(kopya, hedefKlasor: URL(fileURLWithPath: a[2]), tarih: tarih)
+                print(son.path)
+                return 0
+            } catch { print("HATA: \(error.localizedDescription)"); return 1 }
+        case "ss":
+            guard a.count >= 2 else { return 2 }
+            let u = URL(fileURLWithPath: a[1])
+            var md: [AnyHashable: Any]?
+            if let src = CGImageSourceCreateWithURL(u as CFURL, nil) {
+                md = CGImageSourceCopyPropertiesAtIndex(src, CGImageSourceGetPrimaryImageIndex(src), nil) as? [AnyHashable: Any]
+            }
+            let w = md?["PixelWidth"] as? Int ?? 0, h = md?["PixelHeight"] as? Int ?? 0
+            let uz = u.pathExtension.lowercased()
+            let aday = EkranFotografi.aday(uzanti: uz, genislik: w, yukseklik: h)
+            let karar = aday && EkranFotografi.karar(metadata: md, uzanti: uz, genislik: w, yukseklik: h)
+            print(karar ? "evet" : "hayir")
+            return 0
+        case "bilgi":
+            // Test için görsel bilgisi: bicim gen yuk yon marka gps tarih saydam kose
+            guard a.count >= 2, let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: a[1]) as CFURL, nil),
+                  let p = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any] else { print("acilamadi"); return 1 }
+            let tip = (CGImageSourceGetType(src) as String?) ?? "?"
+            let tiff = p[kCGImagePropertyTIFFDictionary] as? [CFString: Any] ?? [:]
+            let exif = p[kCGImagePropertyExifDictionary] as? [CFString: Any] ?? [:]
+            let gps = p[kCGImagePropertyGPSDictionary] as? [CFString: Any] ?? [:]
+            var kose = "-"
+            if let img = CGImageSourceCreateImageAtIndex(src, 0, nil),
+               let ctx = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+                ctx.draw(img, in: CGRect(x: 0, y: -(img.height - 1), width: img.width, height: img.height))
+                let b = ctx.data!.assumingMemoryBound(to: UInt8.self)
+                kose = "\(b[0]),\(b[1]),\(b[2]),\(b[3])"
+            }
+            print("bicim=\(tip) gen=\(p[kCGImagePropertyPixelWidth] ?? 0) yuk=\(p[kCGImagePropertyPixelHeight] ?? 0) yon=\(p[kCGImagePropertyOrientation] ?? 1) marka=\(tiff[kCGImagePropertyTIFFMake] ?? "-") gps=\(gps[kCGImagePropertyGPSLatitude] ?? "-") tarih=\(exif[kCGImagePropertyExifDateTimeOriginal] ?? "-") saydam=\(p[kCGImagePropertyHasAlpha] ?? false) kose=\(kose)")
+            return 0
+        default: return 2
+        }
+    }
+}
+
+final class Uygulama: NSObject, NSApplicationDelegate {
+    var ana: AnaPencere?
+
+    func applicationDidFinishLaunching(_ n: Notification) {
+        let env = ProcessInfo.processInfo.environment
+        let kaynak: TelefonKaynagi
+        if let demo = env["CEBIM_DEMO"] { kaynak = DemoTelefon(klasor: URL(fileURLWithPath: demo)) } else { kaynak = GercekTelefon() }
+        menuKur()
+        let a = AnaPencere(kaynak: kaynak)
+        if let t = TestSurucusu(env) { a.test = t; t.ana = a }
+        ana = a
+        a.goster()
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
+
+    func menuKur() {
+        let ana = NSMenu()
+        let uygOge = NSMenuItem(); ana.addItem(uygOge)
+        let uyg = NSMenu()
+        uyg.addItem(withTitle: "Cebim Hakkında", action: #selector(hakkinda), keyEquivalent: "").target = self
+        uyg.addItem(.separator())
+        uyg.addItem(withTitle: "Cebim'i Gizle", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        uyg.addItem(.separator())
+        uyg.addItem(withTitle: "Cebim'den Çık", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        uygOge.submenu = uyg
+        let duzenOge = NSMenuItem(); ana.addItem(duzenOge)
+        let duzen = NSMenu(title: "Düzen")
+        duzen.addItem(withTitle: "Tümünü Seç", action: #selector(NSCollectionView.selectAll(_:)), keyEquivalent: "a")
+        duzenOge.submenu = duzen
+        let pencereOge = NSMenuItem(); ana.addItem(pencereOge)
+        let pen = NSMenu(title: "Pencere")
+        pen.addItem(withTitle: "Küçült", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        pen.addItem(withTitle: "Kapat", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        pencereOge.submenu = pen
+        NSApp.mainMenu = ana
+        NSApp.windowsMenu = pen
+    }
+
+    @objc func hakkinda() {
+        let yazi = NSAttributedString(string: "Powered by Feridun Akgüngör", attributes: [
+            .font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor,
+            .paragraphStyle: { let p = NSMutableParagraphStyle(); p.alignment = .center; return p }()])
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: yazi])
+    }
+}
+
+let argumanlar = CommandLine.arguments
+if argumanlar.count > 1 && argumanlar[1] == "--test" {
+    exit(KomutSatiri.calistir(Array(argumanlar.dropFirst(2))))
+}
+let app = NSApplication.shared
+let temsilci = Uygulama()
+app.delegate = temsilci
+app.setActivationPolicy(.regular)
+app.run()

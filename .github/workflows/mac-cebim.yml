@@ -1,0 +1,33 @@
+name: Cebim (Mac uygulaması)
+on:
+  push:
+    branches: [claude/project-thread-vnafoa]
+    paths: ["cebim/Kaynak/**", "cebim/*.sh", "cebim/araclar/**", ".github/workflows/mac-cebim.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: mac-cebim
+  cancel-in-progress: true
+jobs:
+  derle:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Derle
+        run: cebim/yap.sh
+      - name: Test
+        run: cebim/test.sh
+      - name: Hazır uygulamayı dala kaydet
+        if: always()
+        run: |
+          mkdir -p cebim/dagitim
+          rm -f cebim/dagitim/*.png
+          cp cebim/build/Cebim.zip cebim/dagitim/ || true
+          cp cebim/build/ekran/*.png cebim/dagitim/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A cebim/dagitim
+          git commit -m "Cebim: derlenmiş uygulama (${GITHUB_SHA::7})" || exit 0
+          for i in 1 2 3; do git pull --rebase origin ${GITHUB_REF_NAME} && git push origin HEAD:${GITHUB_REF_NAME} && break; sleep 3; done
