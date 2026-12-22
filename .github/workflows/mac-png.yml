@@ -8,10 +8,14 @@ permissions:
   contents: write
 jobs:
   derle:
-    runs-on: macos-26
-    timeout-minutes: 20
+    runs-on: macos-15   # macos-26 sırası dolu kaldı; en yeni Xcode seçilir
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: En yeni Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X"; xcodebuild -version
       - name: Derle
         run: mac-png/yap.sh
       - name: Test
@@ -26,4 +30,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add mac-png/dagitim
           git commit -m "PNG Yap: derlenmiş uygulama (${GITHUB_SHA::7})" || exit 0
+          git pull --rebase origin ${GITHUB_REF_NAME} || true
           git push origin HEAD:${GITHUB_REF_NAME}

@@ -8,10 +8,14 @@ permissions:
   contents: write
 jobs:
   derle:
-    runs-on: macos-26
-    timeout-minutes: 20
+    runs-on: macos-15   # macos-26 sırası dolu kaldı; en yeni Xcode seçilir
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: En yeni Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X"; xcodebuild -version
       - name: Derle
         run: mac-jpg/yap.sh
       - name: Test
