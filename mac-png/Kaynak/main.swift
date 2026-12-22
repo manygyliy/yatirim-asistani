@@ -51,24 +51,24 @@ final class Cevirici {
         return false
     }
 
-    /// Test için: PSD/PSB'yi her zaman kendi okuyucumuzla oku
-    static let kendiPSD = ProcessInfo.processInfo.environment["PNGYAP_KENDI_PSD"] == "1"
+    /// Test için: PSD/PSB'yi macOS'un okuyucusuyla oku (normalde kendi okuyucumuz önce gelir)
+    static let macosPSD = ProcessInfo.processInfo.environment["PNGYAP_MACOS_PSD"] == "1"
 
     static func cevir(_ url: URL, olcek: Double = 1.0) -> Sonuc {
         let secenek = [kCGImageSourceShouldCache: false] as CFDictionary
         let psdMi = PSDOkuyucu.imzaVarMi(url)
-        var src: CGImageSource?
-        if !(psdMi && kendiPSD) {
-            src = CGImageSourceCreateWithURL(url as CFURL, secenek)
-            if let s = src, CGImageSourceGetCount(s) == 0 { src = nil }
-        }
+        var src = CGImageSourceCreateWithURL(url as CFURL, secenek)
+        if let s = src, CGImageSourceGetCount(s) == 0 { src = nil }
         let ozellik = src.flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] } ?? [:]
         let w = (ozellik[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue ?? 0
         let h = (ozellik[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue ?? 0
         let yon = (ozellik[kCGImagePropertyOrientation] as? NSNumber)?.intValue ?? 1
 
         var resimOpt: CGImage?
-        if let src = src, yon != 1 && w > 0 && h > 0 {
+        // PSD/PSB: macOS'un okuyucusu ek kanallı (alfa/spot) ve 16 bit dosyalarda renkleri ve satırları bozuyor.
+        // Önce Photoshop'un birleşik görüntüsünü kendimiz okuruz; okuyamazsak (Lab, 32 bit vb.) macOS'a bırakırız.
+        if psdMi && !macosPSD { resimOpt = PSDOkuyucu.oku(url) }
+        if resimOpt == nil, let src = src, yon != 1 && w > 0 && h > 0 {
             // Fotoğraftaki döndürme bilgisini görüntüye uygula
             let o: [CFString: Any] = [
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -79,8 +79,8 @@ final class Cevirici {
             resimOpt = CGImageSourceCreateThumbnailAtIndex(src, 0, o as CFDictionary)
         }
         if resimOpt == nil, let src = src { resimOpt = CGImageSourceCreateImageAtIndex(src, 0, nil) }
-        // macOS okuyamazsa (ör. PSB) Photoshop dosyasının birleşik görüntüsünü kendimiz oku
-        if resimOpt == nil && psdMi { resimOpt = PSDOkuyucu.oku(url) }
+        // Test kipinde macOS okuyamazsa (ör. PSB) yine kendi okuyucumuz
+        if resimOpt == nil && psdMi && macosPSD { resimOpt = PSDOkuyucu.oku(url) }
         guard var resim = resimOpt else {
             return .hata(url, psdMi ? "okunamadı (dosya \"Uyumluluğu en üst düzeye çıkar\" ile kaydedilmemiş olabilir)" : "açılamadı")
         }

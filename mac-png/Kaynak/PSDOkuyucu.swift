@@ -182,9 +182,11 @@ enum PSDOkuyucu {
         let cikisKanal = sira.count
         let px = w * h
         let adim = cikisKanal * bpc
-        var cikis = Data(count: px * adim)
-        cikis.withUnsafeMutableBytes { op in
-            let o = op.bindMemory(to: UInt8.self).baseAddress!
+        // Çıktı belleği doğrudan CGImage'a verilir (dev PSB'lerde kopya yüzünden bellek iki katına çıkmasın)
+        let (cikisBoy, tasma2) = px.multipliedReportingOverflow(by: adim)
+        guard !tasma2 else { return nil }
+        let o = UnsafeMutablePointer<UInt8>.allocate(capacity: cikisBoy)
+        do {
             for k in 0..<cikisKanal {
                 let src = duzlemler[sira[k]]
                 if bpc == 1 {
@@ -204,7 +206,9 @@ enum PSDOkuyucu {
         let alfa: CGImageAlphaInfo = (cikisKanal == 4 && mod != 4) ? .last : .none
         var bilgi = alfa.rawValue
         if bpc == 2 { bilgi |= CGBitmapInfo.byteOrder16Big.rawValue }
-        guard let saglayici = CGDataProvider(data: cikis as CFData) else { return nil }
+        guard let saglayici = CGDataProvider(dataInfo: nil, data: o, size: cikisBoy, releaseData: { _, veri, _ in
+            UnsafeMutableRawPointer(mutating: veri).deallocate()
+        }) else { o.deallocate(); return nil }
         return CGImage(width: w, height: h, bitsPerComponent: 8 * bpc, bitsPerPixel: 8 * adim,
                        bytesPerRow: w * adim, space: uzay, bitmapInfo: CGBitmapInfo(rawValue: bilgi),
                        provider: saglayici, decode: nil, shouldInterpolate: false, intent: .defaultIntent)

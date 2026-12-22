@@ -13,7 +13,3 @@ jobs:
       - run: mac-jpg/yap.sh > /dev/null
       - run: mac-png/yap.sh > /dev/null
       - run: mac-jpg/teshis/calistir.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: teshis
-          path: mac-jpg/build/teshis

@@ -51,12 +51,20 @@ kontrol "seçim yoksa orijinal boyut (300x200)" "[ \"\$(boyut '$K/foto.png')\" =
 echo "--- PSB / PSD testi"
 python3 -m venv /tmp/v >/dev/null && /tmp/v/bin/pip -q install pillow >/dev/null
 P=$(mktemp -d)/psb; cp -R test-psb "$P"
-"$BIN" --cli "$P"; kontrol "psb cli (macOS okuyucusu önce)" "[ $? -eq 0 ]"
+"$BIN" --cli "$P"; kontrol "psb cli (kendi okuyucu)" "[ $? -eq 0 ]"
 /tmp/v/bin/python araclar/psb_kontrol.py "$P" || HATA=1
 rm -f "$P"/*.png
-echo "  (kendi okuyucumuzla)"
-PNGYAP_KENDI_PSD=1 "$BIN" --cli "$P"; kontrol "psb cli (kendi okuyucu)" "[ $? -eq 0 ]"
+echo "  (macOS okuyucusuyla)"
+PNGYAP_MACOS_PSD=1 "$BIN" --cli "$P"; kontrol "psb cli (macOS okuyucusu)" "[ $? -eq 0 ]"
 /tmp/v/bin/python araclar/psb_kontrol.py "$P" || HATA=1
+
+echo "--- macOS'un bozuk okuduğu PSD türleri (ek kanal, spot, 16 bit), orijinal ve %50"
+Z=$(mktemp -d)/zor; /tmp/v/bin/python araclar/psd_zor.py yap "$Z"
+"$BIN" --cli "$Z"; kontrol "zor psd cli" "[ $? -eq 0 ]"
+/tmp/v/bin/python araclar/psd_zor.py kontrol "$Z" png || HATA=1
+Z5=$(mktemp -d)/zor5; /tmp/v/bin/python araclar/psd_zor.py yap "$Z5"
+"$BIN" --cli --olcek 0.5 "$Z5" >/dev/null
+for f in "$Z5"/*.png; do kontrol "%50 $(basename "$f") (400x100)" "[ \"\$(boyut '$f')\" = '400 100 ' ]"; done
 
 calisiyor_mu() { pgrep -f "PNG Yap.app/Contents/MacOS/PNGYap" >/dev/null; }
 mkdir -p build/ekran

@@ -2,7 +2,7 @@ name: JPG Yap (Mac uygulaması)
 on:
   push:
     branches: [claude/project-thread-vnafoa]
-    paths: ["mac-jpg/Kaynak/**", "mac-jpg/*.sh", "mac-jpg/araclar/**", ".github/workflows/mac-jpg.yml"]
+    paths: ["mac-jpg/Kaynak/**", "mac-jpg/*.sh", "mac-jpg/araclar/**", "mac-png/araclar/**", ".github/workflows/mac-jpg.yml"]
   workflow_dispatch:
 permissions:
   contents: write

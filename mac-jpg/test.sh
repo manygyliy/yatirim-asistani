@@ -62,12 +62,20 @@ kontrol "seçim yoksa orijinal boyut (300x200)" "[ \"\$(boyut '$K/kaynak.jpg')\"
 
 echo "--- PSB / PSD testi"
 P=$(mktemp -d)/psb; cp -R "$PSB" "$P"
-"$BIN" --cli "$P"; kontrol "psb cli (macOS okuyucusu önce)" "[ $? -eq 0 ]"
+"$BIN" --cli "$P"; kontrol "psb cli (kendi okuyucu)" "[ $? -eq 0 ]"
 $PY araclar/psb_kontrol.py "$P" || HATA=1
 rm -f "$P"/*.jpg
-echo "  (kendi okuyucumuzla)"
-JPGYAP_KENDI_PSD=1 "$BIN" --cli "$P"; kontrol "psb cli (kendi okuyucu)" "[ $? -eq 0 ]"
+echo "  (macOS okuyucusuyla)"
+JPGYAP_MACOS_PSD=1 "$BIN" --cli "$P"; kontrol "psb cli (macOS okuyucusu)" "[ $? -eq 0 ]"
 $PY araclar/psb_kontrol.py "$P" || HATA=1
+
+echo "--- macOS'un bozuk okuduğu PSD türleri (ek kanal, spot, 16 bit), orijinal ve %50"
+Z=$(mktemp -d)/zor; $PY ../mac-png/araclar/psd_zor.py yap "$Z"
+"$BIN" --cli "$Z"; kontrol "zor psd cli" "[ $? -eq 0 ]"
+$PY ../mac-png/araclar/psd_zor.py kontrol "$Z" jpg || HATA=1
+Z5=$(mktemp -d)/zor5; $PY ../mac-png/araclar/psd_zor.py yap "$Z5"
+"$BIN" --cli --olcek 0.5 "$Z5" >/dev/null
+for f in "$Z5"/*.jpg; do kontrol "%50 $(basename "$f") (400x100)" "[ \"\$(boyut '$f')\" = '400 100 ' ]"; done
 
 calisiyor_mu() { pgrep -f "JPG Yap.app/Contents/MacOS/JPGYap" >/dev/null; }
 mkdir -p build/ekran

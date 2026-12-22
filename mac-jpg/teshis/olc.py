@@ -13,8 +13,10 @@ for ad in sorted(os.listdir(g)):
     if not os.path.exists(yol): print(f"{ad:34s} ÇIKTI YOK"); continue
     im = Image.open(yol).convert("RGB"); a = np.asarray(im).astype(float)
     if a.shape != ref.shape:
-        r = ref[:, :a.shape[1]] if a.shape[0] == H and abs(a.shape[1] - W) < 5 else None
-        if r is None: print(f"{ad:34s} {str(im.size):>10s} BOYUT FARKLI"); kotu += 1; continue
+        if a.shape[0] == H and abs(a.shape[1] - W) < 5: r = ref[:, :a.shape[1]]
+        elif abs(a.shape[1] / W - a.shape[0] / H) < 0.01:      # küçültülmüş: referansı da küçült
+            r = np.asarray(Image.fromarray(ref.astype(np.uint8)).resize(im.size, Image.BOX)).astype(float)
+        else: print(f"{ad:34s} {str(im.size):>10s} BOYUT FARKLI"); kotu += 1; continue
     else: r = ref
     yl = lambda z: z @ [0.3, 0.59, 0.11]
     korel = []; fark = []
