@@ -102,6 +102,12 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
     let kenar = KenarCubugu()
     let panel = TelefonPaneli()
     let pilPaneli = PilPaneli()
+    let yedekPaneli = YedekPaneli()
+    let aktarPaneli = AktarPaneli()
+    let yedekAraci = YedekAraci()
+    var yedekSifresi: String?          // yalnız bellekte, oturum boyunca
+    var yedekZamanlayici: Timer?
+    var sonYedek: YedekBilgisi?
     let yerSecici = NSSegmentedControl(labels: YerTuru.allCases.map { $0.baslik }, trackingMode: .selectOne, target: nil, action: nil)
     private(set) var yerTuru: YerTuru = .videolar
     private(set) lazy var yerTarayici = YerTarayici(kaynak: kaynak)
@@ -112,7 +118,7 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
     let bilgiKaynagi: TelefonBilgisiKaynagi
     private(set) var bolum: Bolum = .telefon
     private let fotoAlani = NSView()
-    private var sonOzet: TelefonOzeti?
+    private(set) var sonOzet: TelefonOzeti?
 
     // Ekran fotoğrafı taraması
     private(set) var taraniyor = false
@@ -159,8 +165,8 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         let icerik = NSView()
         let kenarCizgi = NSBox(); kenarCizgi.boxType = .separator
         for v in [kenar, kenarCizgi, icerik] as [NSView] { pencereKok.addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
-        for v in [kok, panel, pilPaneli] as [NSView] { icerik.addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
-        for p in [pilPaneli] as [NSView] {
+        for v in [kok, panel, pilPaneli, yedekPaneli, aktarPaneli] as [NSView] { icerik.addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
+        for p in [pilPaneli, yedekPaneli, aktarPaneli] as [NSView] {
             NSLayoutConstraint.activate([
                 p.leadingAnchor.constraint(equalTo: icerik.leadingAnchor), p.trailingAnchor.constraint(equalTo: icerik.trailingAnchor),
                 p.topAnchor.constraint(equalTo: icerik.topAnchor), p.bottomAnchor.constraint(equalTo: icerik.bottomAnchor),
@@ -192,6 +198,7 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         pilPaneli.pil.webDurum = { [weak self] d in self?.test?.log("pil-sivi:\(d)") }
         yerTarayici.ilerledi = { [weak self] in self?.yerIlerledi() }
         yerTarayici.bitti = { [weak self] in self?.yerBitti() }
+        yedekKur()
         icerik.addSubview(durumKatmani); durumKatmani.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             durumKatmani.topAnchor.constraint(equalTo: icerik.topAnchor),
@@ -345,12 +352,15 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         kenar.sec(b)
         panel.isHidden = b != .telefon
         pilPaneli.isHidden = b != .pil
+        yedekPaneli.isHidden = b != .yedek
+        aktarPaneli.isHidden = b != .aktar
         fotoAlani.isHidden = ![.fotograflar, .ekran, .yer].contains(b)
         yerSecici.isHidden = b != .yer
         switch b {
         case .fotograflar: gorunumAyarla(.tumu)
         case .ekran: gorunumAyarla(.ekran)
         case .yer: gorunumAyarla(.yer); yerTarayici.basla(); taramaBaslat()
+        case .yedek, .aktar: yedekGuncelle()
         case .telefon, .pil:
             // Her gelişte sıvı boştan yeniden dolsun
             if b == .telefon { panel.telefon.bosalt() } else { pilPaneli.pil.bosalt() }

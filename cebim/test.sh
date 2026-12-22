@@ -72,6 +72,24 @@ D=$("$BIN" --test pildetay); echo "  $D"
 kontrol "pil ayrıntısı (sağlık, döngü, kapasite, sıcaklık, öngörülen döngü, yorumlar)" "[ '$D' = '93|233|3561|3301|30.5|1000|500|1000|Pil çok iyi durumda|Pil yıpranmaya başladı|Pili değiştirme zamanı geldi|Bu iPhone pil sağlığını göstermiyor' ]"
 kontrol "three.js sıvı dosyası pakette" "[ -s '$APP/Contents/Resources/sivi.html' ] && grep -q 'hareketAzalt' '$APP/Contents/Resources/sivi.html'"
 
+echo "--- Yedekten aktarma (sahte yedeklerle)"
+YK=$(mktemp -d)/Backup; mkdir -p "$YK"; AK=$(mktemp -d)
+kontrol "şifresiz sahte yedek" "[ \"\$('$BIN' --test yedekyap '$YK' SIFRESIZ-1)\" = tamam ]"
+kontrol "şifreli sahte yedek" "[ \"\$('$BIN' --test yedekyap '$YK' SIFRELI-1 gizli42)\" = tamam ]"
+for k in SIFRESIZ-1 SIFRELI-1; do
+  S=""; [ $k = SIFRELI-1 ] && S=gizli42
+  for tur in rehber mesajlar whatsapp sesli arama; do
+    R=$("$BIN" --test aktar "$YK" $k $tur "$AK/$k/$tur" $S); echo "  $k $tur: $R"
+  done
+done
+kontrol "rehber: 3 kişi, adlar ve numaralar .vcf'de" "grep -q 'FN:Ayşe Yılmaz' '$AK/SIFRESIZ-1/rehber/Rehber.vcf' && grep -q 'TEL;TYPE=CELL:0533 444 55 66' '$AK/SIFRESIZ-1/rehber/Rehber.vcf' && grep -q 'FN:Kadıköy Fırını' '$AK/SIFRELI-1/rehber/Rehber.vcf'"
+kontrol "mesajlar: rehberdeki ad, düz metin, iOS 16 metni ve fotoğraf" "grep -q 'Ayşe Yılmaz' '$AK/SIFRESIZ-1/mesajlar/index.html' && grep -rq 'toplantı kaçta' '$AK/SIFRESIZ-1/mesajlar/' && grep -rq 'Akşam görüşürüz' '$AK/SIFRELI-1/mesajlar/' && ls '$AK/SIFRELI-1/mesajlar/ekler/' | grep -q 'IMG_0001.jpeg'"
+kontrol "WhatsApp: iki sohbet, grup üyesi adı, fotoğraf" "grep -q 'Annem' '$AK/SIFRELI-1/whatsapp/index.html' && grep -q 'Ajans Ekibi' '$AK/SIFRESIZ-1/whatsapp/index.html' && grep -rq '>Mehmet<' '$AK/SIFRESIZ-1/whatsapp/' && ls '$AK/SIFRESIZ-1/whatsapp/ekler/' | grep -q foto1.jpg && cmp -s \"\$(ls '$AK/SIFRELI-1/whatsapp/ekler/'* | head -1)\" \"\$(ls '$AK/SIFRESIZ-1/whatsapp/ekler/'* | head -1)\""
+kontrol "sesli not: tarih ve adıyla, içerik aynı" "[ -f '$AK/SIFRELI-1/sesli/2026-12-15 10.15 Müşteri toplantısı.m4a' ] && [ \"\$(stat -f %z '$AK/SIFRELI-1/sesli/2026-12-15 10.15 Müşteri toplantısı.m4a')\" = 4000 ]"
+kontrol "arama geçmişi: şifreli yedekten Excel, kişi adıyla" "unzip -p '$AK/SIFRELI-1/arama/Arama geçmişi.xlsx' xl/worksheets/sheet1.xml | grep -q 'Ayşe Yılmaz' && unzip -p '$AK/SIFRELI-1/arama/Arama geçmişi.xlsx' xl/worksheets/sheet1.xml | grep -q 'Cevapsız'"
+kontrol "arama geçmişi: şifresiz yedekte olmadığını söylüyor" "'$BIN' --test aktar '$YK' SIFRESIZ-1 arama '$AK/x' | grep -q 'şifreli yedekte'"
+kontrol "yanlış şifre: açıkça söylüyor" "'$BIN' --test aktar '$YK' SIFRELI-1 rehber '$AK/y' yanlis | grep -q 'şifresi yanlış'"
+
 echo "--- Telefon paneli"
 baslat CEBIM_DEMO="$ORN" CEBIM_TEST="bolum:telefon;bekle:1.5;koyu:1;bekle:2.5;koyu:0;bolum:foto;bekle:1;bolum:telefon;cik"
 bekle "adim-bitti:bolum:telefon" 200 && sleep 0.3 && cek "panel"
@@ -106,6 +124,8 @@ baslat CEBIM_DEMO="$ORN" CEBIM_HAREKET=1 CEBIM_TEST="bekle:3;git:pil;seviye:pil;
 bekle "adim-bitti:seviye:pil" 300 && sleep 0.2 && cek "pil-dolum"
 bekle "adim-bitti:bekle:3" && bekle "adim-bitti:seviye:pil" && cek "pil"
 bekle "adim-bitti:koyu:1" && cek "pil-koyu"
+bekle "adim-bitti:git:telefon" 300 && sleep 0.4 && cek "telefon-yeniden-dolum"
+bekle "adim:cik" 300
 kontrol "pil sayfası açıldı ve kapandı" "bitir"
 grep -E 'pil-|seviye' "$LOG" | sed 's/^/    /'
 ortala() { python3 -c "import sys,re; d={k:float(v) for k,v in re.findall(r'(\w+)=([-\d.]+)', sys.argv[1])}; ok=abs(d['sol']-d['sag'])<=1.5 and d['ust']>=30 and d['alt']>=20; ok=ok and (('yuzdeSol' not in d) or abs(d['yuzdeSol']-d['yuzdeSag'])<=1.5); sys.exit(0 if ok else 1)" "$1"; }
@@ -135,6 +155,31 @@ kontrol "bulanık: bulanık kare var, net kareler yok" "grep 'yer-bitti:' '$LOG'
 kontrol "videolar büyükten küçüğe" "grep -q 'video=IMG_1025.MOV,IMG_1016.MOV' '$LOG'"
 kontrol "kopyalarda fazla olan seçili, saklanacak seçili değil" "grep -q 'yer-secili:1' '$LOG'"
 kontrol "silmeden önce bir kez soruyor, yalnız fazla kopya silindi" "grep -q 'soru:1 öğe telefondan silinsin mi' '$LOG' && grep -q 'silindi:1' '$LOG' && { [ -e '$YTEL/IMG_1001.HEIC' ] || [ -e '$YTEL/IMG_1020.JPG' ]; } && ! { [ -e '$YTEL/IMG_1001.HEIC' ] && [ -e '$YTEL/IMG_1020.JPG' ]; }"
+
+echo "--- Yedek ve Dışa Aktar sayfaları (sahte yedekleme aracıyla)"
+YK2=$(mktemp -d)/Backup; mkdir -p "$YK2"; IZ=$(mktemp); AK2=$(mktemp -d)
+KIM=00008130-000A1B2C3D4E5F60
+baslat CEBIM_DEMO="$ORN" CEBIM_YEDEK_KLASOR="$YK2" CEBIM_YEDEK_ARACI="$PWD/araclar/sahte_yedek.sh" CEBIM_BIN="$BIN" CEBIM_SAHTE_IZ="$IZ" \
+  CEBIM_AKTAR_KLASOR="$AK2" CEBIM_TEST_SIFRE=deneme123 CEBIM_TEST="bolum:yedek;bekle:0.5;yedekle;bekle:1;bolum:disaaktar;bekle:0.5;aktar:rehber;aktar:whatsapp;bolum:yedek;sifre;bekle:0.5;yedekle;bekle:1;bolum:disaaktar;bekle:0.5;aktar:arama;bekle:0.5;cik"
+bekle "adim-bitti:bolum:yedek" 300 && cek "yedek-bos"
+bekle "yedek-basladi" && sleep 1.5 && cek "yedek-suruyor"
+bekle "bilgi:Yedek tamamlandı" 300 && sleep 0.5 && cek "yedek-bitti-onay"
+bekle "adim-bitti:bolum:disaaktar" 300 && cek "disa-aktar"
+bekle "aktar-bitti:whatsapp" 300 && sleep 0.4 && cek "disa-aktar-bitti"
+bekle "soru:Yedeğe şifre koy" 300 && sleep 0.5 && cek "sifre-koy"
+bekle "sifre-bitti" 300 && bekle "adim-bitti:yedekle" 300
+bekle "adim-bitti:bolum:disaaktar" 300 && sleep 0.3 && cek "disa-aktar-sifreli"
+bekle "adim:cik" 400
+kontrol "yedek sayfaları açıldı ve kapandı" "bitir"
+grep -E 'yedek-|aktar-|sifre-|soru:|bilgi:' "$LOG" | sed 's/^/    /'; echo "  araç: $(tr '\n' ' ' < "$IZ")"
+kontrol "düğmeyle yedek alındı ve listede" "grep -q 'yedek $KIM' '$IZ' && grep -q 'yedek-durum:erisim=true yedek=$KIM sifreli=false' '$LOG'"
+kontrol "yedekten rehber ve WhatsApp aktarıldı" "grep -q 'aktar-bitti:rehber:3 kişi' '$LOG' && grep -q 'aktar-bitti:whatsapp:2 sohbet' '$LOG' && ls -R '$AK2' | grep -q Rehber.vcf"
+kontrol "şifre koyuldu, şifreli yedek alındı, arama geçmişi aktarıldı" "grep -q 'sifre-kondu $KIM' '$IZ' && grep -q 'sifreli=true' '$LOG' && grep -q 'aktar-bitti:arama:3 arama' '$LOG'"
+kontrol "şifre günlüğe yazılmadı" "! grep -q deneme123 '$LOG'"
+Y=$(grep -m1 'yedek-yerlesim:' "$LOG" | sed 's/.*yedek-yerlesim://'); echo "  yedek yerleşim: $Y"
+kontrol "yedek sayfası ortalı" "ortala '$Y'"
+Y=$(grep -m1 'disaaktar-yerlesim:' "$LOG" | sed 's/.*disaaktar-yerlesim://'); echo "  dışa aktar yerleşim: $Y"
+kontrol "dışa aktar sayfası ortalı" "ortala '$Y'"
 
 echo "--- Bağlantı ekranları"
 for d in araniyor kilitli okunuyor; do

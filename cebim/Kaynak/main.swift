@@ -74,13 +74,15 @@ final class TestSurucusu {
             NSApp.appearance = NSAppearance(named: arg == "0" ? .aqua : .darkAqua)
             sonra(1.0)
         case "bolum":
-            let b: Bolum = ["foto": .fotograflar, "ss": .ekran, "yer": .yer, "pil": .pil][arg] ?? .telefon
+            let b: Bolum = ["foto": .fotograflar, "ss": .ekran, "yer": .yer, "pil": .pil, "yedek": .yedek, "disaaktar": .aktar][arg] ?? .telefon
             ana.bolumAyarla(b)
             if arg == "ss" { bekleTarama() } else if arg == "yer" { bekleYer() } else { sonra(2.2) }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
                 switch b {
                 case .telefon: self.log("panel-yerlesim:\(ana.panel.yerlesim())")
                 case .pil: self.log("pil-yerlesim:\(ana.pilPaneli.yerlesim())")
+                case .yedek: self.log("yedek-yerlesim:\(ana.yedekPaneli.yerlesim())")
+                case .aktar: self.log("disaaktar-yerlesim:\(ana.aktarPaneli.yerlesim())")
                 default: break
                 }
             }
@@ -89,6 +91,9 @@ final class TestSurucusu {
             ana.bolumAyarla(["foto": .fotograflar, "ss": .ekran, "yer": .yer, "pil": .pil][arg] ?? .telefon)
             if arg == "pil" { DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { self.log("pil-yerlesim:\(ana.pilPaneli.yerlesim())") } }
             sonra(0.2)
+        case "yedekle": ana.yedekleTiklandi()
+        case "sifre": ana.sifreTiklandi()
+        case "aktar": ana.aktarBaslat(AktarimTuru(rawValue: arg) ?? .rehber)
         case "yer":
             ana.yerTuruAyarla(["video": .videolar, "kopya": .kopyalar, "benzer": .benzerler, "bulanik": .bulanik][arg] ?? .videolar)
             bekleYer()
@@ -154,6 +159,31 @@ enum KomutSatiri {
             let a = PilHesabi.hesapla(io), b = PilHesabi.hesapla(yeni), c = PilHesabi.hesapla([:])
             print("a=\(a.saglik ?? -1)/\(a.dongu ?? -1) b=\(b.saglik ?? -1)/\(b.dongu ?? -1) c=\(c.saglik ?? -1)/\(c.dongu ?? -1)")
             return 0
+        case "yedekyap":
+            // Test için sahte yedek: yedekyap <kok> <kimlik> [sifre]
+            guard a.count >= 3 else { return 2 }
+            do { try SahteYedek.yap(kok: URL(fileURLWithPath: a[1]), kimlik: a[2], sifre: a.count > 3 ? a[3] : nil); print("tamam"); return 0 }
+            catch { print("HATA: \(error.localizedDescription)"); return 1 }
+        case "aktar":
+            // aktar <kok> <kimlik> <tur> <hedef> [sifre]
+            guard a.count >= 5, let t = AktarimTuru(rawValue: a[3]) else { return 2 }
+            setenv("CEBIM_YEDEK_KLASOR", a[1], 1)
+            do {
+                guard let y = try Yedekler.liste().first(where: { $0.kimlik == a[2] }) else { print("HATA: yedek yok"); return 1 }
+                let o = try YedekOkuyucu(y, sifre: a.count > 5 ? a[5] : nil)
+                let hedef = URL(fileURLWithPath: a[4])
+                try FileManager.default.createDirectory(at: hedef, withIntermediateDirectories: true)
+                let r = Aktarici.rehberSozlugu((try? Aktarici.kisiler(o)) ?? [])
+                let m: String
+                switch t {
+                case .whatsapp: m = try Aktarici.whatsapp(o, hedef: hedef, ilerleme: { _ in })
+                case .mesajlar: m = try Aktarici.mesajlar(o, hedef: hedef, rehber: r, ilerleme: { _ in })
+                case .rehber: m = try Aktarici.rehber(o, hedef: hedef)
+                case .arama: m = try Aktarici.arama(o, hedef: hedef, rehber: r)
+                case .sesli: m = try Aktarici.sesli(o, hedef: hedef, ilerleme: { _ in })
+                }
+                print(m); return 0
+            } catch { print("HATA: \(error.localizedDescription)"); return 1 }
         case "pildetay":
             // Yeni iOS: değerler IOPMPowerSource ve BatteryData'ya dağılmış, MaxCapacity yüzde
             let io: [String: Any] = ["CycleCount": 233, "MaxCapacity": 100, "Temperature": 3050, "AppleRawMaxCapacity": 3301,

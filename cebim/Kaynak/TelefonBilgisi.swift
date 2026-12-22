@@ -17,6 +17,7 @@ struct TelefonOzeti: Equatable {
     var tasarimMah: Int?        // pilin yeniyken tuttuğu (mAh)
     var tamMah: Int?            // pilin bugün tam doluyken tuttuğu (mAh)
     var sicaklik: Double?       // pil sıcaklığı (°C)
+    var kimlik: String?         // telefonun kimliği (UDID): yedekleri eşlemek için
 
     /// Telefonun kutusundaki kapasite: 128, 256, 512 GB, 1 TB
     var etiketKapasite: Int64? {
@@ -40,7 +41,8 @@ final class DemoTelefonBilgisi: TelefonBilgisiKaynagi {
     init(bos: Bool = false) {
         ozet = bos ? nil : TelefonOzeti(ad: "Feridun'un iPhone'u", model: "iPhone 15 Pro", urunKodu: "iPhone16,1", iosSurumu: "26.2",
                                         toplamBayt: 255_900_000_000, bosBayt: 69_000_000_000, pilYuzde: 82, sarjOluyor: true, pilSagligi: 89, dongu: 412,
-                                        tasarimMah: 3274, tamMah: 2914, sicaklik: 31.4)
+                                        tasarimMah: 3274, tamMah: 2914, sicaklik: 31.4,
+                                        kimlik: ProcessInfo.processInfo.environment["CEBIM_DEMO_UDID"] ?? "00008130-000A1B2C3D4E5F60")
     }
     func basla() { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.degisti?(self.ozet) } }
     func yenile() { degisti?(ozet) }
@@ -151,6 +153,7 @@ final class GercekTelefonBilgisi: TelefonBilgisiKaynagi {
         func sayi(_ v: Any?) -> Int64? { (v as? NSNumber)?.int64Value }
         var o = TelefonOzeti()
         o.ad = d(nil, "DeviceName") as? String
+        o.kimlik = d(nil, "UniqueDeviceID") as? String
         o.urunKodu = d(nil, "ProductType") as? String
         o.model = o.urunKodu.map(Modeller.ad)
         o.iosSurumu = d(nil, "ProductVersion") as? String

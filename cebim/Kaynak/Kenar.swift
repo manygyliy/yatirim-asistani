@@ -1,7 +1,7 @@
 // Cebim: soldaki bölüm listesi (Telefon, Fotoğraflar, Ekran Fotoğrafları). Powered by Feridun Akgüngör
 import Cocoa
 
-enum Bolum: Int, CaseIterable { case telefon, fotograflar, ekran, yer, pil }
+enum Bolum: Int, CaseIterable { case telefon, fotograflar, ekran, yer, pil, yedek, aktar }
 
 final class KenarOgesi: NSButton {
     let bolum: Bolum
@@ -72,8 +72,21 @@ final class KenarCubugu: NSView {
             KenarOgesi(.yer, "Yer Aç", ["sparkles", "trash"]),
             KenarOgesi(.pil, "Pil", ["battery.75percent", "battery.75"]),
         ]
-        ogeler += bakim
+        let yedek = [
+            KenarOgesi(.yedek, "Yedek", ["externaldrive", "internaldrive"]),
+            KenarOgesi(.aktar, "Dışa Aktar", ["square.and.arrow.up", "tray.and.arrow.up"]),
+        ]
+        ogeler += bakim + yedek
         for o in ogeler { o.target = self; o.action = #selector(tiklandi(_:)) }
+        let yedekBaslik = NSTextField(labelWithString: "YEDEK")
+        yedekBaslik.font = .systemFont(ofSize: 11, weight: .semibold)
+        yedekBaslik.textColor = Renk.ucuncul
+        let yigin3 = NSStackView(views: yedek)
+        yigin3.orientation = .vertical; yigin3.alignment = .width; yigin3.spacing = 2
+        for o in yedek {
+            o.setContentHuggingPriority(.defaultLow, for: .horizontal)
+            o.widthAnchor.constraint(equalTo: yigin3.widthAnchor).isActive = true
+        }
         let bakimBaslik = NSTextField(labelWithString: "BAKIM")
         bakimBaslik.font = .systemFont(ofSize: 11, weight: .semibold)
         bakimBaslik.textColor = Renk.ucuncul
@@ -92,7 +105,7 @@ final class KenarCubugu: NSView {
             o.setContentHuggingPriority(.defaultLow, for: .horizontal)
             o.widthAnchor.constraint(equalTo: yigin.widthAnchor).isActive = true
         }
-        for v in [baslik, yigin, bakimBaslik, yigin2, imza] as [NSView] { addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
+        for v in [baslik, yigin, bakimBaslik, yigin2, yedekBaslik, yigin3, imza] as [NSView] { addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
         NSLayoutConstraint.activate([
             baslik.topAnchor.constraint(equalTo: topAnchor, constant: 48),
             baslik.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 22),
@@ -104,6 +117,11 @@ final class KenarCubugu: NSView {
             yigin2.topAnchor.constraint(equalTo: bakimBaslik.bottomAnchor, constant: 8),
             yigin2.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
             yigin2.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            yedekBaslik.topAnchor.constraint(equalTo: yigin2.bottomAnchor, constant: 20),
+            yedekBaslik.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 22),
+            yigin3.topAnchor.constraint(equalTo: yedekBaslik.bottomAnchor, constant: 8),
+            yigin3.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            yigin3.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
             imza.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 22),
             imza.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -8),
             imza.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -16),
