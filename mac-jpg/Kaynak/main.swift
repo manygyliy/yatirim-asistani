@@ -67,7 +67,14 @@ final class Cevirici {
         var resimOpt: CGImage?
         // PSD/PSB: macOS'un okuyucusu ek kanallı (alfa/spot) ve 16 bit dosyalarda renkleri ve satırları bozuyor.
         // Önce Photoshop'un birleşik görüntüsünü kendimiz okuruz; okuyamazsak (Lab, 32 bit vb.) macOS'a bırakırız.
-        if psdMi && !macosPSD { resimOpt = PSDOkuyucu.oku(url) }
+        if psdMi && !macosPSD {
+            switch PSDOkuyucu.okuSonuc(url) {
+            case .resim(let r): resimOpt = r
+            case .birlesikYok:
+                return .hata(url, "Photoshop'ta \"Uyumluluğu en üst düzeye çıkar\" açık olmadan kaydedilmiş; bu ayarla yeniden kaydet")
+            case .okunamadi: break
+            }
+        }
         if resimOpt == nil, let src = src, yon != 1 && w > 0 && h > 0 {
             // Fotoğraftaki döndürme bilgisini görüntüye uygula
             let o: [CFString: Any] = [
@@ -105,6 +112,12 @@ final class Cevirici {
         return .tamam(hedef)
     }
 
+    /// Doğrusal (linear) ya da genişletilmiş aralıklı renk uzayı mı? JPG'de bunlar yanlış görünür.
+    static func dogrusalMi(_ cs: CGColorSpace?) -> Bool {
+        guard let ad = cs?.name as String? else { return false }
+        return ad.contains("Linear") || ad.contains("Extended")
+    }
+
     /// Beyaz zemine çizer (saydamlık beyaz olur), 8 bit RGB ya da gri tonlamaya çevirir, istenirse küçültür.
     static func duzle(_ resim: CGImage, _ olcek: Double) -> CGImage? {
         let w = olcek < 1.0 ? max(1, Int((Double(resim.width) * olcek).rounded())) : resim.width
@@ -113,8 +126,10 @@ final class Cevirici {
         let srgb = CGColorSpace(name: CGColorSpace.sRGB)!
         let gri = model == .monochrome
         let uzay: CGColorSpace
-        if gri { uzay = resim.colorSpace ?? CGColorSpace(name: CGColorSpace.genericGrayGamma2_2)! }
-        else if model == .rgb, let cs = resim.colorSpace { uzay = cs }
+        let dogrusal = resim.bitmapInfo.contains(.floatComponents) || dogrusalMi(resim.colorSpace)
+        if gri && !dogrusal { uzay = resim.colorSpace ?? CGColorSpace(name: CGColorSpace.genericGrayGamma2_2)! }
+        else if gri { uzay = CGColorSpace(name: CGColorSpace.genericGrayGamma2_2)! }
+        else if model == .rgb && !dogrusal, let cs = resim.colorSpace { uzay = cs }
         else { uzay = srgb }   // CMYK, Lab vb. -> sRGB
         let bilgi = gri ? CGImageAlphaInfo.none.rawValue : CGImageAlphaInfo.noneSkipLast.rawValue
         // Bu renk uzayında 8 bitlik tuval açılamazsa (ör. genişletilmiş aralık) sRGB'ye düş

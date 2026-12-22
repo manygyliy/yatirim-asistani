@@ -77,6 +77,9 @@ Z5=$(mktemp -d)/zor5; $PY ../mac-png/araclar/psd_zor.py yap "$Z5"
 "$BIN" --cli --olcek 0.5 "$Z5" >/dev/null
 for f in "$Z5"/*.jpg; do kontrol "%50 $(basename "$f") (400x100)" "[ \"\$(boyut '$f')\" = '400 100 ' ]"; done
 
+echo "--- Tam matris (tüm türler × Orijinal/%80/%50/%20, dev PSB'ler dahil)"
+MATRIS_BUYUK=1 ../mac-png/araclar/matris.sh "$BIN" jpg || HATA=1
+
 calisiyor_mu() { pgrep -f "JPG Yap.app/Contents/MacOS/JPGYap" >/dev/null; }
 mkdir -p build/ekran
 

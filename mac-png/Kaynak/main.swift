@@ -67,7 +67,14 @@ final class Cevirici {
         var resimOpt: CGImage?
         // PSD/PSB: macOS'un okuyucusu ek kanallı (alfa/spot) ve 16 bit dosyalarda renkleri ve satırları bozuyor.
         // Önce Photoshop'un birleşik görüntüsünü kendimiz okuruz; okuyamazsak (Lab, 32 bit vb.) macOS'a bırakırız.
-        if psdMi && !macosPSD { resimOpt = PSDOkuyucu.oku(url) }
+        if psdMi && !macosPSD {
+            switch PSDOkuyucu.okuSonuc(url) {
+            case .resim(let r): resimOpt = r
+            case .birlesikYok:
+                return .hata(url, "Photoshop'ta \"Uyumluluğu en üst düzeye çıkar\" açık olmadan kaydedilmiş; bu ayarla yeniden kaydet")
+            case .okunamadi: break
+            }
+        }
         if resimOpt == nil, let src = src, yon != 1 && w > 0 && h > 0 {
             // Fotoğraftaki döndürme bilgisini görüntüye uygula
             let o: [CFString: Any] = [
@@ -85,10 +92,14 @@ final class Cevirici {
             return .hata(url, psdMi ? "okunamadı (dosya \"Uyumluluğu en üst düzeye çıkar\" ile kaydedilmemiş olabilir)" : "açılamadı")
         }
 
-        // PNG yalnızca RGB ve gri tonlamayı destekler; CMYK, Lab vb. renk uzaylarını sRGB'ye çevir
+        // PNG yalnızca RGB ve gri tonlamayı destekler; CMYK, Lab vb. renk uzaylarını sRGB'ye çevir.
+        // 32 bit (kayan noktalı, doğrusal) görüntüler de 16 bit sRGB'ye çevrilir.
         let model = resim.colorSpace?.model ?? .unknown
-        if model != .rgb && model != .monochrome {
-            guard let yeni = sRGBye(resim) else { return .hata(url, "renk dönüştürülemedi") }
+        if resim.bitmapInfo.contains(.floatComponents) || dogrusalMi(resim.colorSpace) {
+            guard let yeni = sRGBye(resim, bit: 16) else { return .hata(url, "renk dönüştürülemedi") }
+            resim = yeni
+        } else if model != .rgb && model != .monochrome {
+            guard let yeni = sRGBye(resim, bit: resim.bitsPerComponent > 8 ? 16 : 8) else { return .hata(url, "renk dönüştürülemedi") }
             resim = yeni
         }
 
@@ -119,7 +130,7 @@ final class Cevirici {
         let gri = resim.colorSpace?.model == .monochrome && resim.alphaInfo == .none
         let derin = resim.bitsPerComponent > 8 && !gri
         let srgb = CGColorSpace(name: CGColorSpace.sRGB)!
-        let uzay = gri ? (resim.colorSpace ?? srgb) : (resim.colorSpace?.model == .rgb ? resim.colorSpace! : srgb)
+        let uzay = gri ? (resim.colorSpace ?? srgb) : (resim.colorSpace?.model == .rgb && !dogrusalMi(resim.colorSpace) ? resim.colorSpace! : srgb)
         let bilgi = gri ? CGImageAlphaInfo.none.rawValue : CGImageAlphaInfo.premultipliedLast.rawValue
         guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: derin ? 16 : 8,
                                   bytesPerRow: 0, space: uzay, bitmapInfo: bilgi) else { return nil }
@@ -128,9 +139,15 @@ final class Cevirici {
         return ctx.makeImage()
     }
 
-    static func sRGBye(_ resim: CGImage) -> CGImage? {
+    /// Doğrusal (linear) ya da genişletilmiş aralıklı renk uzayı mı? PNG/JPG'de bunlar yanlış görünür.
+    static func dogrusalMi(_ cs: CGColorSpace?) -> Bool {
+        guard let ad = cs?.name as String? else { return false }
+        return ad.contains("Linear") || ad.contains("Extended")
+    }
+
+    static func sRGBye(_ resim: CGImage, bit: Int = 8) -> CGImage? {
         guard let cs = CGColorSpace(name: CGColorSpace.sRGB),
-              let ctx = CGContext(data: nil, width: resim.width, height: resim.height, bitsPerComponent: 8,
+              let ctx = CGContext(data: nil, width: resim.width, height: resim.height, bitsPerComponent: bit,
                                   bytesPerRow: 0, space: cs,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         ctx.draw(resim, in: CGRect(x: 0, y: 0, width: resim.width, height: resim.height))
