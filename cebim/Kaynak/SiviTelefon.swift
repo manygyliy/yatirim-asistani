@@ -295,6 +295,16 @@ final class SiviTelefon: NSView {
         web?.evaluateJavaScript(js, completionHandler: nil)
     }
 
+    /// Sıvıyı hemen boşaltır (bölüme her gelişte yeniden dolsun diye; ardından ayarla çağrılır)
+    func bosalt() {
+        doluluk = 0
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        siviyiYerlestir(animasyon: false)
+        CATransaction.commit()
+        if webHazir { web?.evaluateJavaScript(String(format: "cebim.ayarla(0, %.4f, false)", Double(fotoPay)), completionHandler: nil) }
+        else if web != nil { bekleyen = nil }
+    }
+
     /// Pencere sürüklenince su hafifçe çalkalansın
     func sars(_ g: CGFloat) {
         guard webHazir, !hareketAzalt else { return }

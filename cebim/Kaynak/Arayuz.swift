@@ -102,7 +102,6 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
     let kenar = KenarCubugu()
     let panel = TelefonPaneli()
     let pilPaneli = PilPaneli()
-    let parcaPaneli = ParcaPaneli()
     let yerSecici = NSSegmentedControl(labels: YerTuru.allCases.map { $0.baslik }, trackingMode: .selectOne, target: nil, action: nil)
     private(set) var yerTuru: YerTuru = .videolar
     private(set) lazy var yerTarayici = YerTarayici(kaynak: kaynak)
@@ -160,8 +159,8 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         let icerik = NSView()
         let kenarCizgi = NSBox(); kenarCizgi.boxType = .separator
         for v in [kenar, kenarCizgi, icerik] as [NSView] { pencereKok.addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
-        for v in [kok, panel, pilPaneli, parcaPaneli] as [NSView] { icerik.addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
-        for p in [pilPaneli, parcaPaneli] as [NSView] {
+        for v in [kok, panel, pilPaneli] as [NSView] { icerik.addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
+        for p in [pilPaneli] as [NSView] {
             NSLayoutConstraint.activate([
                 p.leadingAnchor.constraint(equalTo: icerik.leadingAnchor), p.trailingAnchor.constraint(equalTo: icerik.trailingAnchor),
                 p.topAnchor.constraint(equalTo: icerik.topAnchor), p.bottomAnchor.constraint(equalTo: icerik.bottomAnchor),
@@ -346,14 +345,16 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         kenar.sec(b)
         panel.isHidden = b != .telefon
         pilPaneli.isHidden = b != .pil
-        parcaPaneli.isHidden = b != .parca
         fotoAlani.isHidden = ![.fotograflar, .ekran, .yer].contains(b)
         yerSecici.isHidden = b != .yer
         switch b {
         case .fotograflar: gorunumAyarla(.tumu)
         case .ekran: gorunumAyarla(.ekran)
         case .yer: gorunumAyarla(.yer); yerTarayici.basla(); taramaBaslat()
-        case .telefon, .pil, .parca: panelGuncelle(ozet: sonOzet); bilgiKaynagi.yenile()
+        case .telefon, .pil:
+            // Her gelişte sıvı boştan yeniden dolsun
+            if b == .telefon { panel.telefon.bosalt() } else { pilPaneli.pil.bosalt() }
+            panelGuncelle(ozet: sonOzet); bilgiKaynagi.yenile()
         }
         test?.log("bolum:\(b)")
     }
@@ -371,7 +372,6 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         let ekranda = medya.hazir && pencere.isVisible
         panel.goster(ozet: ozet, medya: medya, yedekAd: ad, gorunur: ekranda && bolum == .telefon)
         pilPaneli.goster(ozet, gorunur: ekranda && bolum == .pil)
-        parcaPaneli.goster(ozet, okunuyor: ozet == nil && !bilgiGeldi, gorunur: ekranda && bolum == .parca)
         test?.log("panel:ad=\(ozet?.ad ?? ad ?? "-") bos=\(ozet?.bosBayt.map { String($0) } ?? "-") foto=\(medya.foto) video=\(medya.video) ekran=\(medya.ekran.map { String($0) } ?? "-")")
     }
 

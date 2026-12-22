@@ -74,23 +74,28 @@ final class TestSurucusu {
             NSApp.appearance = NSAppearance(named: arg == "0" ? .aqua : .darkAqua)
             sonra(1.0)
         case "bolum":
-            let b: Bolum = ["foto": .fotograflar, "ss": .ekran, "yer": .yer, "pil": .pil, "parca": .parca][arg] ?? .telefon
+            let b: Bolum = ["foto": .fotograflar, "ss": .ekran, "yer": .yer, "pil": .pil][arg] ?? .telefon
             ana.bolumAyarla(b)
             if arg == "ss" { bekleTarama() } else if arg == "yer" { bekleYer() } else { sonra(2.2) }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
                 switch b {
                 case .telefon: self.log("panel-yerlesim:\(ana.panel.yerlesim())")
                 case .pil: self.log("pil-yerlesim:\(ana.pilPaneli.yerlesim())")
-                case .parca: self.log("parca-yerlesim:\(ana.parcaPaneli.yerlesim())")
                 default: break
                 }
             }
+        case "git":
+            // Bölüme hızlı geçiş (sıvının yeniden dolmasını ölçmek için)
+            ana.bolumAyarla(["foto": .fotograflar, "ss": .ekran, "yer": .yer, "pil": .pil][arg] ?? .telefon)
+            if arg == "pil" { DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { self.log("pil-yerlesim:\(ana.pilPaneli.yerlesim())") } }
+            sonra(0.2)
         case "yer":
             ana.yerTuruAyarla(["video": .videolar, "kopya": .kopyalar, "benzer": .benzerler, "bulanik": .bulanik][arg] ?? .videolar)
             bekleYer()
         case "seviye":
             // three.js sıvısının anlık seviyesini yaz (dolum animasyonu denetimi)
-            ana.panel.telefon.webSeviye { s in self.log("seviye:\(s.map { String(format: "%.3f", $0) } ?? "yok")"); self.adimBitti() }
+            let sivi = arg == "pil" ? ana.pilPaneli.pil : ana.panel.telefon
+            sivi.webSeviye { s in self.log("seviye:\(arg.isEmpty ? "" : arg + "=")\(s.map { String(format: "%.3f", $0) } ?? "yok")"); self.adimBitti() }
         case "bekle": sonra(Double(arg) ?? 1)
         case "cik": NSApp.terminate(nil)
         default: log("bilinmeyen-adim:\(simdiki)"); sonra(0.1)
@@ -156,12 +161,6 @@ enum KomutSatiri {
             let d = PilHesabi.detay(io)
             let y = { (s: Int?, dg: Int?, c: Double?, o: Int) in PilYorumu.yorum(saglik: s, dongu: dg, sicaklik: c, ongorulen: o).baslik }
             print("\(d.saglik ?? -1)|\(d.dongu ?? -1)|\(d.tasarim ?? -1)|\(d.tam ?? -1)|\(d.sicaklik.map { String($0) } ?? "-")|\(PilHesabi.ongorulenDongu("iPhone16,1"))|\(PilHesabi.ongorulenDongu("iPhone15,2"))|\(PilHesabi.ongorulenDongu("iPhone15,4"))|\(y(93, 100, 30, 1000))|\(y(82, 300, nil, 500))|\(y(76, 900, nil, 500))|\(y(nil, nil, nil, 500))")
-            return 0
-        case "parca":
-            let fab = ParcaKontrolu.fabrikaAyikla(["IORegistry": ["Batt": "F5D3291AB12Q".data(using: .utf8)! + Data([0, 0]), "BCMS": "DN8240A7731+ABC", "LCM#": "C0X11"]])
-            let ok: [ParcaTuru: String] = [.pil: "f5d3291ab12q", .arkaKamera: "DN83310ZZ9A", .ekran: "C0X11XYZ"]
-            let p = ParcaKontrolu.karsilastir(okunan: ok, fabrika: fab)
-            print(p.map { "\($0.tur.rawValue)=\($0.durum.rawValue)" }.joined(separator: ",") + "|" + ParcaYorumu.yorum(p).baslik + "|" + (ParcaKontrolu.pilSerisi(["BatteryData": ["Serial": "ABCDEF123"]]) ?? "-"))
             return 0
         case "model":
             let o = TelefonOzeti(toplamBayt: 255_900_000_000)

@@ -1,7 +1,7 @@
 // Cebim: soldaki bölüm listesi (Telefon, Fotoğraflar, Ekran Fotoğrafları). Powered by Feridun Akgüngör
 import Cocoa
 
-enum Bolum: Int, CaseIterable { case telefon, fotograflar, ekran, yer, pil, parca }
+enum Bolum: Int, CaseIterable { case telefon, fotograflar, ekran, yer, pil }
 
 final class KenarOgesi: NSButton {
     let bolum: Bolum
@@ -71,7 +71,6 @@ final class KenarCubugu: NSView {
         let bakim = [
             KenarOgesi(.yer, "Yer Aç", ["sparkles", "trash"]),
             KenarOgesi(.pil, "Pil", ["battery.75percent", "battery.75"]),
-            KenarOgesi(.parca, "Parçalar", ["checkmark.shield", "shield"]),
         ]
         ogeler += bakim
         for o in ogeler { o.target = self; o.action = #selector(tiklandi(_:)) }
