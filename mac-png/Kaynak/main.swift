@@ -54,7 +54,7 @@ final class Cevirici {
     /// Test için: PSD/PSB'yi her zaman kendi okuyucumuzla oku
     static let kendiPSD = ProcessInfo.processInfo.environment["PNGYAP_KENDI_PSD"] == "1"
 
-    static func cevir(_ url: URL) -> Sonuc {
+    static func cevir(_ url: URL, olcek: Double = 1.0) -> Sonuc {
         let secenek = [kCGImageSourceShouldCache: false] as CFDictionary
         let psdMi = PSDOkuyucu.imzaVarMi(url)
         var src: CGImageSource?
@@ -92,6 +92,12 @@ final class Cevirici {
             resim = yeni
         }
 
+        // Küçültme (yalnızca pencereden seçildiyse; 1.0 = orijinal boyut)
+        if olcek < 1.0 {
+            guard let kucuk = kucult(resim, olcek) else { return .hata(url, "küçültülemedi") }
+            resim = kucuk
+        }
+
         let hedef = benzersizAd(url.deletingPathExtension().appendingPathExtension("png"))
         guard let dst = CGImageDestinationCreateWithURL(hedef as CFURL, UTType.png.identifier as CFString, 1, nil) else {
             return .hata(url, "PNG oluşturulamadı (klasöre yazma izni olmayabilir)")
@@ -105,6 +111,21 @@ final class Cevirici {
             return .hata(url, "PNG yazılamadı")
         }
         return .tamam(hedef)
+    }
+
+    static func kucult(_ resim: CGImage, _ olcek: Double) -> CGImage? {
+        let w = max(1, Int((Double(resim.width) * olcek).rounded()))
+        let h = max(1, Int((Double(resim.height) * olcek).rounded()))
+        let gri = resim.colorSpace?.model == .monochrome && resim.alphaInfo == .none
+        let derin = resim.bitsPerComponent > 8 && !gri
+        let srgb = CGColorSpace(name: CGColorSpace.sRGB)!
+        let uzay = gri ? (resim.colorSpace ?? srgb) : (resim.colorSpace?.model == .rgb ? resim.colorSpace! : srgb)
+        let bilgi = gri ? CGImageAlphaInfo.none.rawValue : CGImageAlphaInfo.premultipliedLast.rawValue
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: derin ? 16 : 8,
+                                  bytesPerRow: 0, space: uzay, bitmapInfo: bilgi) else { return nil }
+        ctx.interpolationQuality = .high
+        ctx.draw(resim, in: CGRect(x: 0, y: 0, width: w, height: h))
+        return ctx.makeImage()
     }
 
     static func sRGBye(_ resim: CGImage) -> CGImage? {
@@ -139,12 +160,12 @@ final class Cevirici {
     }
 
     /// Hepsini paralel çevirir. ilerleme(bitti, toplam) ana iş parçacığında çağrılır.
-    static func hepsiniCevir(_ dosyalar: [URL], ilerleme: ((Int, Int) -> Void)? = nil) -> [Sonuc] {
+    static func hepsiniCevir(_ dosyalar: [URL], olcek: Double = 1.0, ilerleme: ((Int, Int) -> Void)? = nil) -> [Sonuc] {
         var sonuclar = [Sonuc](repeating: .atlandi, count: dosyalar.count)
         let kilit = NSLock()
         var biten = 0
         DispatchQueue.concurrentPerform(iterations: dosyalar.count) { i in
-            let s = autoreleasepool { cevir(dosyalar[i]) }
+            let s = autoreleasepool { cevir(dosyalar[i], olcek: olcek) }
             kilit.lock()
             sonuclar[i] = s
             biten += 1
@@ -206,12 +227,16 @@ final class Uygulama: NSObject, NSApplicationDelegate {
     var pencere: NSWindow?
     /// İkona bırakılarak açıldıysa: pencere yok, Dock'ta görünmez, iş bitince kapanır
     var arkaPlan = false
+    var sonOlcek = 1.0
     let baslik = NSTextField(labelWithString: "Görselleri ya da klasörleri buraya bırak")
     let altYazi = NSTextField(labelWithString: "JPG, PSD, TIFF, HEIC, WebP… yanlarına PNG olarak kaydedilir")
     let durum = NSTextField(labelWithString: "")
     let cubuk = NSProgressIndicator()
     let secButonu = NSButton(title: "Görsel Seç…", target: nil, action: nil)
-    var bekleyen: [URL] = []
+    var bekleyen: [(urls: [URL], olcek: Double)] = []
+    let boyutSecici = NSSegmentedControl(labels: ["Orijinal", "%80", "%50", "%20"], trackingMode: .selectOne, target: nil, action: nil)
+    let oranlar: [Double] = [1.0, 0.8, 0.5, 0.2]
+    var seciliOlcek: Double { oranlar[max(0, boyutSecici.selectedSegment)] }
     var calisiyor = false
     var hazir = false
 
@@ -219,7 +244,7 @@ final class Uygulama: NSObject, NSApplicationDelegate {
         hazir = true
         if !bekleyen.isEmpty {
             arkaPlan = true
-            let b = bekleyen; bekleyen = []; isle(b)
+            isleSiradaki()
         } else {
             normalAc()
         }
@@ -241,7 +266,8 @@ final class Uygulama: NSObject, NSApplicationDelegate {
 
     // Uygulama ikonuna ya da Dock'a bırakılan dosyalar
     func application(_ application: NSApplication, open urls: [URL]) {
-        if hazir { isle(urls) } else { bekleyen += urls }
+        // Uygulama ikonuna bırakılanlar her zaman orijinal boyutta çevrilir
+        if hazir { isle(urls, olcek: 1.0) } else { bekleyen.append((urls, 1.0)) }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
@@ -268,15 +294,29 @@ final class Uygulama: NSObject, NSApplicationDelegate {
     }
 
     func pencereKur() {
-        let pencere = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 340),
+        let pencere = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 384),
                            styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
         pencere.title = "PNG Yap"
         pencere.isReleasedWhenClosed = false
         let icerik = NSView(frame: pencere.contentRect(forFrameRect: pencere.frame))
         pencere.contentView = icerik
 
+        let boyutYazi = NSTextField(labelWithString: "Küçült:")
+        boyutYazi.font = .systemFont(ofSize: 13)
+        boyutYazi.textColor = .secondaryLabelColor
+        boyutYazi.sizeToFit()
+        boyutSecici.selectedSegment = 0
+        boyutSecici.segmentStyle = .rounded
+        boyutSecici.sizeToFit()
+        let toplamG = boyutYazi.frame.width + 8 + boyutSecici.frame.width
+        let bx = (440 - toplamG) / 2
+        boyutSecici.frame.origin = NSPoint(x: bx + boyutYazi.frame.width + 8, y: 338)
+        boyutYazi.frame.origin = NSPoint(x: bx, y: 338 + (boyutSecici.frame.height - boyutYazi.frame.height) / 2)
+        icerik.addSubview(boyutYazi)
+        icerik.addSubview(boyutSecici)
+
         let alan = BirakmaAlani(frame: NSRect(x: 18, y: 92, width: 404, height: 230))
-        alan.birakildi = { [weak self] u in self?.isle(u) }
+        alan.birakildi = { [weak self] u in guard let self = self else { return }; self.isle(u, olcek: self.seciliOlcek) }
         icerik.addSubview(alan)
 
         let ikon = NSImageView(frame: NSRect(x: 172, y: 120, width: 96, height: 96))
@@ -341,16 +381,23 @@ final class Uygulama: NSObject, NSApplicationDelegate {
         panel.allowsMultipleSelection = true
         panel.prompt = "PNG Yap"
         let tamamla: (NSApplication.ModalResponse) -> Void = { [weak self] r in
-            if r == .OK { self?.isle(panel.urls) }
+            if r == .OK, let self = self { self.isle(panel.urls, olcek: self.seciliOlcek) }
         }
         if let pencere = pencere { panel.beginSheetModal(for: pencere, completionHandler: tamamla) }
         else { tamamla(panel.runModal()) }
     }
 
-    func isle(_ urls: [URL]) {
+    func isleSiradaki() {
+        guard !bekleyen.isEmpty else { return }
+        let is_ = bekleyen.removeFirst()
+        isle(is_.urls, olcek: is_.olcek)
+    }
+
+    func isle(_ urls: [URL], olcek: Double) {
         if !arkaPlan, let p = pencere, !p.isVisible { p.makeKeyAndOrderFront(nil) }
-        if calisiyor { bekleyen += urls; return }
+        if calisiyor { bekleyen.append((urls, olcek)); return }
         calisiyor = true
+        sonOlcek = olcek
         secButonu.isEnabled = false
         durum.textColor = .secondaryLabelColor
         durum.stringValue = "Görseller aranıyor…"
@@ -366,7 +413,7 @@ final class Uygulama: NSObject, NSApplicationDelegate {
                 self.cubuk.doubleValue = 0
                 self.durum.stringValue = "Çevriliyor… 0 / \(dosyalar.count)"
                 DispatchQueue.global(qos: .userInitiated).async {
-                    let s = Cevirici.hepsiniCevir(dosyalar) { b, t in
+                    let s = Cevirici.hepsiniCevir(dosyalar, olcek: olcek) { b, t in
                         self.cubuk.doubleValue = max(self.cubuk.doubleValue, Double(b))
                         self.durum.stringValue = "Çevriliyor… \(Int(self.cubuk.doubleValue)) / \(t)"
                     }
@@ -394,7 +441,9 @@ final class Uygulama: NSObject, NSApplicationDelegate {
             durum.stringValue = "Çevrilecek görsel bulunamadı (PNG'ler atlanır)."
         } else if hatalar.isEmpty {
             durum.textColor = .systemGreen
-            durum.stringValue = "✓ \(tamam) görsel PNG yapıldı"
+            durum.stringValue = sonOlcek < 1.0
+                ? "✓ \(tamam) görsel %\(Int((sonOlcek * 100).rounded())) boyutunda PNG yapıldı"
+                : "✓ \(tamam) görsel PNG yapıldı"
             NSSound(named: "Glass")?.play()
         } else {
             durum.textColor = .systemOrange
@@ -410,7 +459,7 @@ final class Uygulama: NSObject, NSApplicationDelegate {
                 a.runModal()
             }
         }
-        if !bekleyen.isEmpty { let b = bekleyen; bekleyen = []; isle(b); return }
+        if !bekleyen.isEmpty { isleSiradaki(); return }
         if arkaPlan {
             // Ses bitsin, sonra kapan (bu arada yeni görsel bırakılırsa onları da çevir)
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
@@ -425,9 +474,12 @@ final class Uygulama: NSObject, NSApplicationDelegate {
 let argumanlar = Array(CommandLine.arguments.dropFirst())
 if argumanlar.first == "--cli" {
     // Komut satırı modu (test için): PNGYap --cli dosya/klasör...
-    let urls = argumanlar.dropFirst().map { URL(fileURLWithPath: $0) }
+    var yollar = Array(argumanlar.dropFirst())
+    var olcek = 1.0
+    if yollar.first == "--olcek", yollar.count > 1 { olcek = Double(yollar[1]) ?? 1.0; yollar.removeFirst(2) }
+    let urls = yollar.map { URL(fileURLWithPath: $0) }
     let dosyalar = Cevirici.gorselleriTopla(urls)
-    let s = Cevirici.hepsiniCevir(dosyalar)
+    let s = Cevirici.hepsiniCevir(dosyalar, olcek: olcek)
     var hataVar = false
     for (i, r) in s.enumerated() {
         switch r {

@@ -32,6 +32,22 @@ kontrol "kaynak.png'ye dokunulmaz (kopya yok)" "[ ! -f '$T/kaynak 2.png' ]"
 kontrol "üstüne yazmaz, 'ornek 2.png' yapar" "[ -f '$T/ornek 2.png' ]"
 kontrol "orijinaller duruyor" "[ -f '$T/ornek.jpg' ] && [ -f '$T/cmyk.jpg' ]"
 
+echo "--- Küçültme testi"
+K=$(mktemp -d)/k; cp -R test-gorselleri "$K"
+sips -s format jpeg "$K/kaynak.png" --out "$K/foto.jpg" >/dev/null
+mkdir -p "$K/k80" "$K/k50" "$K/k20"
+cp "$K/foto.jpg" "$K/k80/"; cp "$K/foto.jpg" "$K/k50/"; cp "$K/foto.jpg" "$K/k20/"; cp "$K/saydam.webp" "$K/k50/"; cp "$K/alt-klasor/donuk.jpg" "$K/k50/"; cp test-psb/derin.psb test-psb/gri.psb "$K/k50/"
+"$BIN" --cli --olcek 0.8 "$K/k80" >/dev/null; "$BIN" --cli --olcek 0.5 "$K/k50"; "$BIN" --cli --olcek 0.2 "$K/k20" >/dev/null
+kontrol "%80 küçültme (300x200 -> 240x160)" "[ \"\$(boyut '$K/k80/foto.png')\" = '240 160 ' ]"
+kontrol "%50 küçültme (150x100)" "[ \"\$(boyut '$K/k50/foto.png')\" = '150 100 ' ]"
+kontrol "%20 küçültme (60x40)" "[ \"\$(boyut '$K/k20/foto.png')\" = '60 40 ' ]"
+kontrol "%50 döndürülmüş fotoğraf (100x150)" "[ \"\$(boyut '$K/k50/donuk.png')\" = '100 150 ' ]"
+kontrol "%50 saydamlık kalır" "sips -g hasAlpha '$K/k50/saydam.png' | grep -q yes"
+kontrol "%50 16 bit PSB (150x100)" "[ \"\$(boyut '$K/k50/derin.png')\" = '150 100 ' ]"
+kontrol "%50 gri PSB (150x100)" "[ \"\$(boyut '$K/k50/gri.png')\" = '150 100 ' ]"
+"$BIN" --cli "$K/foto.jpg" >/dev/null
+kontrol "seçim yoksa orijinal boyut (300x200)" "[ \"\$(boyut '$K/foto.png')\" = '300 200 ' ]"
+
 echo "--- PSB / PSD testi"
 python3 -m venv /tmp/v >/dev/null && /tmp/v/bin/pip -q install pillow >/dev/null
 P=$(mktemp -d)/psb; cp -R test-psb "$P"
