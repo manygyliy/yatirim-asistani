@@ -1,0 +1,36 @@
+name: Damla (Mac uygulaması)
+on:
+  push:
+    branches: [claude/project-thread-vnafoa]
+    paths: ["damla/Kaynak/**", "damla/*.sh", "damla/Info.plist", "damla/AppIcon.icns", "damla/Nasil-acilir.txt", ".github/workflows/mac-damla.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: mac-damla
+  cancel-in-progress: true
+jobs:
+  derle:
+    runs-on: macos-15   # macos-26 sırası dolu kalabiliyor; en yeni Xcode seçilir
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: En yeni Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X"; xcodebuild -version
+      - name: Derle
+        run: damla/yap.sh
+      - name: Test
+        run: damla/test.sh
+      - name: Hazır uygulamayı dala kaydet
+        if: always()
+        run: |
+          mkdir -p damla/dagitim
+          rm -f damla/dagitim/*.png
+          cp damla/build/Damla.zip damla/dagitim/ || true
+          cp damla/build/ekran/*.png damla/dagitim/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A damla/dagitim
+          git commit -m "Damla: derlenmiş uygulama (${GITHUB_SHA::7}) [skip ci]" || exit 0
+          for i in 1 2 3 4 5 6; do git pull --rebase origin ${GITHUB_REF_NAME} && git push origin HEAD:${GITHUB_REF_NAME} && break; sleep $((i * 5)); done

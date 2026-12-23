@@ -1,0 +1,12 @@
+Damla nasıl açılır
+
+1. Damla.zip'e çift tıkla, Damla.app çıkar.
+2. Damla.app'i Uygulamalar klasörüne sürükle (eski kur.sh kopyası ~/Applications/Damla.app varsa onu çöpe at ya da üstüne yaz).
+3. Damla.app'e çift tıkla.
+
+İlk açılışta "açılamıyor" ya da "doğrulanamadı" derse:
+- Sistem Ayarları > Gizlilik ve Güvenlik'e gir, aşağıda Damla için "Yine de Aç"a bas, sonra tekrar çift tıkla.
+- Eski macOS'ta: Damla.app'e sağ tıkla > Aç > Aç.
+
+Bunu yalnızca ilk seferde yaparsın. Damla menü çubuğunda açılır.
+Daha önce verdiğin izinler (ekran, müzik kontrolü) yeni sürümde bir kez daha sorulabilir.
