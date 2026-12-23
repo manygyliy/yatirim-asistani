@@ -24,4 +24,32 @@ check("kalıcı arıza: Değiştir", failing?.condition?.text == "Değiştir" &&
 check("yeni pil %100'ü geçmez", batteryWear(smart: ["DesignCapacity": 4000, "NominalChargeCapacity": 4210], source: [:])?.health == 100)
 check("veri yoksa nil", batteryWear(smart: [:], source: [:]) == nil)
 
+// Rahatlat: bellek zaten zorlanıyorken de çalışır, uygulama kapattırmaz.
+let gb: UInt64 = 1 << 30, mb: UInt64 = 1 << 20
+let calm = Sweeper.Reading(free: 2 * gb, cached: 1 * gb, total: 16 * gb, pressure: 1, swapUsed: 0)
+let warn = Sweeper.Reading(free: 200 * mb, cached: 900 * mb, total: 16 * gb, pressure: 2, swapUsed: 3 * gb)
+let critical = Sweeper.Reading(free: 50 * mb, cached: 300 * mb, total: 16 * gb, pressure: 4, swapUsed: 6 * gb)
+check("rahatken pay eskisi gibi", Sweeper.budget(calm) == 3 * gb + 16 * gb / 20)
+check("zorlanırken küçük pay (en çok %5)", Sweeper.budget(warn) == 16 * gb / 20)
+check("kritikte yalnız önbellek, en çok %2,5", Sweeper.budget(critical) == 300 * mb)
+var worse = warn; worse.pressure = 4
+check("zorlanırken kötüleşirse durur", Sweeper.shouldStop(worse, start: warn))
+var swapped = warn; swapped.swapUsed += 80 * mb
+check("zorlanırken takas büyürse durur", Sweeper.shouldStop(swapped, start: warn))
+check("zorlanırken aynı kaldıkça sürer", !Sweeper.shouldStop(warn, start: warn))
+
+var empty = critical; empty.cached = 10 * mb
+check("boşaltılacak yer yoksa geri çevirmez, idare ediyor der",
+      Sweeper(read: { empty }).run() == .strainedHolding)
+
+var calls = 0
+let outcome = Sweeper(read: {
+    calls += 1
+    var r = warn; r.cached = 128 * mb
+    if calls > 3 { r.free += 150 * mb }  // sonda boş alan artmış
+    return r
+}, timeLimit: 5).run()
+if case .freed(let bytes) = outcome { check("zorlanırken boşaltılanı bildirir", bytes == 150 * mb) }
+else { check("zorlanırken boşaltılanı bildirir", false) }
+
 exit(failed == 0 ? 0 : 1)

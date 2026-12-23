@@ -31,8 +31,8 @@ ls -la ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i damla || true
 pkill -x Damla || true
 
 # Pil sağlığı hesabı, örnek değerlerle
-xcrun swiftc -swift-version 5 Kaynak/PilSagligi.swift testler/main.swift -o build/piltest && build/piltest
-kontrol "pil sağlığı hesabı" "build/piltest >/dev/null"
+xcrun swiftc -swift-version 5 Kaynak/PilSagligi.swift Kaynak/Supurge.swift testler/main.swift -o build/piltest && build/piltest
+kontrol "pil ve Rahatlat hesapları" "build/piltest >/dev/null"
 
 # Bu makinede pil yok: örnek pil değerleriyle derlenmiş bir kopya Durum ekranında açılır, görüntüsü alınır.
 ORNEK="$PWD/build/ornek/Damla.app"
@@ -60,6 +60,21 @@ sleep 4
 screencapture -x build/ekran/disk-ornek.png || true
 defaults delete app.damla.menubar ornekSekme 2>/dev/null || true
 pkill -x Damla || true
+
+# Ana ekran: Rahatlat bellek zorlanırken çalıştıktan sonraki yazı, açık ve koyu temada
+defaults write app.damla.menubar ornekSekme home
+defaults write app.damla.menubar ornekNot "Bellek sıkıştırılıyor, Mac idare ediyor"
+for tema in pearl wine; do
+  defaults write app.damla.menubar tema "$tema"
+  open "$ORNEK"; sleep 6
+  osascript -e 'tell application "System Events" to key code 2 using {control down, option down}' 2>&1 || true
+  sleep 3
+  screencapture -x "build/ekran/rahatlat-$tema.png" || true
+  pkill -x Damla || true; sleep 1
+done
+defaults delete app.damla.menubar ornekNot 2>/dev/null || true
+defaults delete app.damla.menubar ornekSekme 2>/dev/null || true
+defaults delete app.damla.menubar tema 2>/dev/null || true
 
 # Açılış damlası: yavaşlatılmış açılışın ara karesi, üç temada
 defaults write app.damla.menubar ornekYavas -bool true

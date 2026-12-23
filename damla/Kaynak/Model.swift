@@ -117,6 +117,9 @@ final class DamlaModel: ObservableObject {
     func opened() {
         now = Date()
         notice = nil
+        #if ORNEK_PIL
+        notice = UserDefaults.standard.string(forKey: "ornekNot")
+        #endif
         clipQuery = ""
         editingHome = false
         selected = []
@@ -223,7 +226,7 @@ final class DamlaModel: ObservableObject {
                 switch outcome {
                 case .freed(let bytes): self.notice = memoryText(bytes) + " boşaltıldı"
                 case .nothingToFree: self.notice = "Boşaltılacak bellek yoktu"
-                case .alreadyStrained: self.notice = "Bellek dolu, birkaç uygulama kapatman gerek"
+                case .strainedHolding: self.notice = "Bellek sıkıştırılıyor, Mac idare ediyor"
                 case .failed: self.notice = "Bellek okunamadı, tekrar dene"
                 }
                 self.refresh()
