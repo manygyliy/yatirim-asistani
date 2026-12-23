@@ -50,7 +50,14 @@ struct RootView: View {
     @ObservedObject var model: DamlaModel
     let stores: Stores
     let actions: PanelActions
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    private var reduceMotion: Bool {
+        #if ORNEK_PIL
+        // Test Mac'inde hareket azaltma açık; açılış karesi yakalanırken yok sayılır.
+        if UserDefaults.standard.bool(forKey: "ornekYavas") { return false }
+        #endif
+        return systemReduceMotion
+    }
 
     /// Panel kapanış animasyonu bitene kadar durur.
     @ObservedObject var themes = ThemeStore.shared
