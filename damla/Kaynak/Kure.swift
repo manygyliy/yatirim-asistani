@@ -3,7 +3,7 @@ import SwiftUI
 /// Bir temanın hazır renkleri.
 struct ThemeColors {
     let panelTop, panelBottom, well, ink, onInk, muted, accent: Color
-    let cool, warm, hot: [Color]
+    let cool, warm, hot, drop: [Color]
 
     init(_ theme: Theme) {
         func color(_ hex: String) -> Color { (RGB(hex: hex) ?? RGB(red: 0, green: 0, blue: 0)).color }
@@ -18,6 +18,7 @@ struct ThemeColors {
         cool = hexes.cool.map(color)
         warm = hexes.warm.map(color)
         hot = hexes.hot.map(color)
+        drop = hexes.drop.map(color)
     }
 }
 
@@ -57,6 +58,7 @@ enum Palette {
     static var hot: [Color] { colors.hot }
     static var warm: [Color] { colors.warm }
     static var cool: [Color] { colors.cool }
+    static var drop: [Color] { colors.drop }
 
     /// Kart ve çizgi rengi: koyu temada beyaz, açık temada mürekkep.
     static func veil(_ opacity: Double) -> Color { isLight ? colors.ink.opacity(opacity * 0.75) : .white.opacity(opacity) }

@@ -64,9 +64,16 @@ struct DropShape: Shape {
     }
 }
 
-/// Paneli damla şekliyle keser. Damla sıvı renginde başlar, büyürken içindekiler belirir.
+/// Paneli damla şekliyle keser. Damla seçili temanın renginde başlar, büyürken içindekiler belirir.
 struct DropReveal: ViewModifier, Animatable {
+    #if ORNEK_PIL
+    /// Testte açılışın ara karesini yakalamak için yavaşlatılabilir.
+    static var opening: Animation {
+        UserDefaults.standard.bool(forKey: "ornekYavas") ? .linear(duration: 6) : .spring(response: 0.62, dampingFraction: 0.74)
+    }
+    #else
     static let opening = Animation.spring(response: 0.62, dampingFraction: 0.74)
+    #endif
     static let closing = Animation.timingCurve(0.4, 0, 0.8, 0.75, duration: closingTime)
     static let closingTime = 0.42
 
@@ -87,7 +94,7 @@ struct DropReveal: ViewModifier, Animatable {
         return content
             .offset(y: CGFloat(1 - clear) * -16)
             .overlay {
-                LinearGradient(colors: Palette.hot, startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: Palette.drop, startPoint: .top, endPoint: .bottom)
                     .opacity(1 - clear)
                     .allowsHitTesting(false)
             }

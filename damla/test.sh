@@ -60,4 +60,19 @@ sleep 4
 screencapture -x build/ekran/disk-ornek.png || true
 defaults delete app.damla.menubar ornekSekme 2>/dev/null || true
 pkill -x Damla || true
+
+# Açılış damlası: yavaşlatılmış açılışın ara karesi, üç temada
+defaults write app.damla.menubar ornekYavas -bool true
+for tema in wine night emerald; do
+  defaults write app.damla.menubar tema "$tema"
+  open "$ORNEK"; sleep 6
+  osascript -e 'tell application "System Events" to key code 2 using {control down, option down}' 2>&1 || true
+  sleep 1.4
+  screencapture -x "build/ekran/damla-$tema.png" || true
+  sleep 6
+  screencapture -x "build/ekran/damla-$tema-acik.png" || true
+  pkill -x Damla || true; sleep 1
+done
+defaults delete app.damla.menubar ornekYavas 2>/dev/null || true
+defaults delete app.damla.menubar tema 2>/dev/null || true
 exit $HATA
