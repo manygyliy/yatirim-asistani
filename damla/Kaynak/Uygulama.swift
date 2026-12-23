@@ -82,7 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSDr
         // Simgeye tıklamak paneli az önce dış tıklama olarak kapattıysa yeniden açma.
         if Date().timeIntervalSince(closedOutsideAt) > 0.25 {
             #if ORNEK_PIL
-            model.tab = .status
+            model.tab = DamlaTab(rawValue: UserDefaults.standard.string(forKey: "ornekSekme") ?? "") ?? .status
             #else
             model.tab = .home
             #endif

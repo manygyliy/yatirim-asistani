@@ -50,4 +50,14 @@ sleep 2; screencapture -x build/ekran/pil-ornek-koyu.png || true
 osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false' 2>&1 || true
 kontrol "örnek pil kopyası çökmüyor" "calisiyor"
 pkill -x Damla || true
+
+# Aynı kopya Disk ekranında
+defaults write app.damla.menubar ornekSekme disk
+open "$ORNEK"; sleep 6
+osascript -e 'tell application "System Events" to tell process "Damla" to click menu bar item 1 of menu bar 2' 2>&1 || \
+  osascript -e 'tell application "System Events" to key code 2 using {control down, option down}' 2>&1 || true
+sleep 4
+screencapture -x build/ekran/disk-ornek.png || true
+defaults delete app.damla.menubar ornekSekme 2>/dev/null || true
+pkill -x Damla || true
 exit $HATA

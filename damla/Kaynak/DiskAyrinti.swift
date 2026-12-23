@@ -23,7 +23,7 @@ final class FolderStore: ObservableObject {
             Place(id: "uygulamalar", name: "Uygulamalar", symbol: "square.grid.2x2", folders: [URL(fileURLWithPath: "/Applications")]),
             Place(id: "adobe", name: "Adobe önbelleği", symbol: "film",
                   folders: [adobe.appendingPathComponent("Media Cache Files"), adobe.appendingPathComponent("Media Cache"), adobeCache]),
-            Place(id: "onbellek", name: "Diğer önbellekler", symbol: "archivebox", folders: [caches], skipping: adobeCache)
+            Place(id: "onbellek", name: "Cache", symbol: "archivebox", folders: [caches], skipping: adobeCache)
         ].filter { place in place.folders.contains { FileManager.default.fileExists(atPath: $0.path) } }
     }()
 
