@@ -179,6 +179,50 @@ struct TimerControls: View {
 
 // MARK: Durum
 
+/// Durum ekranında pil sağlığı, şarj döngüsü ve Apple'ın pil durumu.
+struct WearCards: View {
+    let wear: BatteryWear
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if let health = wear.health {
+                tile("Sağlık", symbol: "heart", value: "%\(health)", warn: health < 80,
+                     help: "Pil sağlığı: fabrika kapasitesinin %\(health)'i")
+            }
+            if let cycles = wear.cycleText {
+                tile("Döngü", symbol: "arrow.triangle.2.circlepath", value: cycles, warn: (wear.cycles ?? 0) >= wear.cycleLimit,
+                     help: "Şarj döngüsü: \(wear.cycles ?? 0) / \(wear.cycleLimit)")
+            }
+            if let condition = wear.condition {
+                tile("Durum", symbol: "checkmark.seal", value: condition.text, warn: condition != .normal, help: condition.fullText)
+            }
+        }
+        .padding(.top, 10)
+    }
+
+    private func tile(_ title: String, symbol: String, value: String, warn: Bool, help: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 4) {
+                Image(systemName: symbol).font(.system(size: 11))
+                Text(title).font(.system(size: 12))
+            }
+            .foregroundStyle(Palette.muted)
+            .lineLimit(1)
+            Text(value)
+                .font(.system(size: 15, weight: .semibold, design: .rounded)).monospacedDigit()
+                .foregroundStyle(warn ? (Palette.hot.first ?? Palette.pearl) : Palette.pearl)
+                .lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.veil(0.08)))
+        .help(help)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(help)
+    }
+}
+
 struct SpeedCards: View {
     let speed: NetworkSpeed
     var titles = ("İndirme", "Yükleme")

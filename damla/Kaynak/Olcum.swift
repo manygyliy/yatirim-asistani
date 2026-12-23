@@ -108,6 +108,7 @@ struct BatteryInfo: Equatable {
     var charging: Bool
     var pluggedIn: Bool
     var minutesLeft: Int?
+    var wear: BatteryWear? = nil
 
     var low: Bool { percent <= 20 && !pluggedIn }
     var detail: String {

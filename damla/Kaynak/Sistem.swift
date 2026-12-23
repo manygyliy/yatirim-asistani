@@ -18,6 +18,8 @@ final class SystemReader: @unchecked Sendable {
     private var lastCPU: [pid_t: UInt64] = [:]
     private var lastSample: UInt64 = 0
     private var lastBytes: [String: (received: UInt32, sent: UInt32)] = [:]
+    private var lastWear: BatteryWear?
+    private var lastWearAt: UInt64 = 0
     private var lastNetwork = Date.distantPast
     private var lastDisk: (read: UInt64, written: UInt64, at: Date)?
 
@@ -118,6 +120,10 @@ final class SystemReader: @unchecked Sendable {
 
     /// Masaüstü Mac'lerde nil.
     func battery() -> BatteryInfo? {
+        #if ORNEK_PIL
+        return BatteryInfo(percent: 76, charging: false, pluggedIn: false, minutesLeft: 312,
+                           wear: BatteryWear(health: 91, cycles: 312, cycleLimit: 1000, condition: .normal))
+        #else
         guard let blob = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let list = IOPSCopyPowerSourcesList(blob)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
         for source in list {
@@ -128,9 +134,30 @@ final class SystemReader: @unchecked Sendable {
             return BatteryInfo(percent: percentage(Double(now), of: Double(full)),
                                charging: info[kIOPSIsChargingKey] as? Bool ?? false,
                                pluggedIn: info[kIOPSPowerSourceStateKey] as? String == kIOPSACPowerValue,
-                               minutesLeft: left > 0 ? left : nil)
+                               minutesLeft: left > 0 ? left : nil,
+                               wear: wear(source: info))
         }
         return nil
+        #endif
+    }
+
+    /// Pil sağlığı yavaş değişir; dakikada bir okunur. Yalnızca okur, şifre istemez.
+    private func wear(source: [String: Any]) -> BatteryWear? {
+        let now = DispatchTime.now().uptimeNanoseconds
+        if lastWearAt != 0, now &- lastWearAt < 60_000_000_000 { return lastWear }
+        lastWearAt = now
+        var smart: [String: Any] = [:]
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
+        if service != 0 {
+            var properties: Unmanaged<CFMutableDictionary>?
+            if IORegistryEntryCreateCFProperties(service, &properties, kCFAllocatorDefault, 0) == KERN_SUCCESS,
+               let dictionary = properties?.takeRetainedValue() as? [String: Any] {
+                smart = dictionary
+            }
+            IOObjectRelease(service)
+        }
+        lastWear = batteryWear(smart: smart, source: source)
+        return lastWear
     }
 
     /// Son okumadan bu yana ortalama hız. İlk okumada nil.

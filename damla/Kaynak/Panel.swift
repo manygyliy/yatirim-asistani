@@ -259,7 +259,11 @@ struct PanelView: View {
             if model.isQuiet { quiet } else { cpuBars }
         case .disk:
             DiskTab(speed: model.diskSpeed, externals: model.disks.filter { $0.id != "/" }, close: actions.close)
-        case .status: SpeedCards(speed: model.network)
+        case .status:
+            VStack(spacing: 0) {
+                SpeedCards(speed: model.network)
+                if let wear = model.battery?.wear { WearCards(wear: wear) }
+            }
         case .awake: awakeControls
         case .timer: TimerControls(countdown: countdown)
         case .color: ColorTab(colors: stores.colors, pick: actions.pickColor)

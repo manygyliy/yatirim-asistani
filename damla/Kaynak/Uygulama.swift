@@ -81,7 +81,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSDr
         if model.isOpen { return closePanel() }
         // Simgeye tıklamak paneli az önce dış tıklama olarak kapattıysa yeniden açma.
         if Date().timeIntervalSince(closedOutsideAt) > 0.25 {
+            #if ORNEK_PIL
+            model.tab = .status
+            #else
             model.tab = .home
+            #endif
             openPanel()
         }
     }

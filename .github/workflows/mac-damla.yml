@@ -2,7 +2,7 @@ name: Damla (Mac uygulaması)
 on:
   push:
     branches: [claude/project-thread-vnafoa]
-    paths: ["damla/Kaynak/**", "damla/*.sh", "damla/Info.plist", "damla/AppIcon.icns", "damla/Nasil-acilir.txt", ".github/workflows/mac-damla.yml"]
+    paths: ["damla/Kaynak/**", "damla/testler/**", "damla/*.sh", "damla/Info.plist", "damla/AppIcon.icns", "damla/Nasil-acilir.txt", ".github/workflows/mac-damla.yml"]
   workflow_dispatch:
 permissions:
   contents: write
