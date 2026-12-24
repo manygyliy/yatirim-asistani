@@ -27,6 +27,11 @@ for olcek in 1.0 0.8 0.5 0.2; do
   D=$(mktemp -d)/c$olcek; mkdir -p "$D"; find "$G" -maxdepth 1 -type f ! -name '_*' -exec cp {} "$D"/ \;
   if [ $olcek = 1.0 ]; then "$BIN" --cli "$D" > "$D/_log.txt"; else "$BIN" --cli --olcek $olcek "$D" > "$D/_log.txt"; fi
   grep HATA "$D/_log.txt"
+  # Yarım/geçici dosya kalmamalı; her çıktı klasöre tam haliyle girmiş olmalı
+  kalan=$(find "$D" -name '*.yapiliyor' | wc -l | tr -d ' ')
+  if [ "$kalan" = 0 ]; then echo "GEÇTİ: geçici dosya kalmadı (ölçek $olcek)"; else echo "KALDI: $kalan geçici dosya kaldı (ölçek $olcek)"; HATA=1; fi
+  bos=$(find "$D" -maxdepth 1 -name "*.$UZ" -size 0 | wc -l | tr -d ' ')
+  if [ "$bos" = 0 ]; then echo "GEÇTİ: boş çıktı yok (ölçek $olcek)"; else echo "KALDI: $bos boş çıktı (ölçek $olcek)"; HATA=1; fi
   echo "=== Matris: $UZ, ölçek $olcek"
   $PY -I "$A/matris.py" olc "$G" "$D" $UZ $olcek || HATA=1
   # Göz kontrolü için örnek çıktılar (küçültülmüş kopya)

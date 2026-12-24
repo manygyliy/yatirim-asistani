@@ -103,7 +103,11 @@ final class Cevirici {
         resim = duz
 
         let hedef = benzersizAd(url.deletingPathExtension().appendingPathExtension("jpg"))
-        guard let dst = CGImageDestinationCreateWithURL(hedef as CFURL, UTType.jpeg.identifier as CFString, 1, nil) else {
+        // Önce gizli geçici adla yazılır; diske tamamen yazılınca tek hamlede asıl adıyla klasöre konur.
+        // Böylece klasörde yarım dosya görünmez, "Bitti" de ancak dosya klasöre girince söylenir.
+        let gecici = hedef.deletingLastPathComponent()
+            .appendingPathComponent(".\(hedef.lastPathComponent).\(UUID().uuidString.prefix(8)).yapiliyor")
+        guard let dst = CGImageDestinationCreateWithURL(gecici as CFURL, UTType.jpeg.identifier as CFString, 1, nil) else {
             return .hata(url, "JPG oluşturulamadı (klasöre yazma izni olmayabilir)")
         }
         var cikis: [CFString: Any] = [kCGImageDestinationLossyCompressionQuality: 0.9]
@@ -111,10 +115,30 @@ final class Cevirici {
         if let dpi = ozellik[kCGImagePropertyDPIHeight] { cikis[kCGImagePropertyDPIHeight] = dpi }
         CGImageDestinationAddImage(dst, resim, cikis as CFDictionary)
         guard CGImageDestinationFinalize(dst) else {
-            try? FileManager.default.removeItem(at: hedef)
+            try? FileManager.default.removeItem(at: gecici)
             return .hata(url, "JPG yazılamadı")
         }
-        return .tamam(hedef)
+        return klasoreKoy(gecici, hedef, url)
+    }
+
+    /// Geçici dosyayı diske tam yazdırır (fsync), boş değilse asıl adıyla klasöre taşır.
+    static func klasoreKoy(_ gecici: URL, _ hedef: URL, _ kaynak: URL) -> Sonuc {
+        let fm = FileManager.default
+        let fd = open(gecici.path, O_RDONLY)
+        if fd >= 0 { if fcntl(fd, F_FULLFSYNC) != 0 { fsync(fd) }; close(fd) }
+        let nitelik = try? fm.attributesOfItem(atPath: gecici.path)
+        let boy = (nitelik?[.size] as? NSNumber)?.intValue ?? 0
+        guard boy > 0 else {
+            try? fm.removeItem(at: gecici)
+            return .hata(kaynak, "JPG yazılamadı (boş dosya)")
+        }
+        var son = hedef
+        for _ in 0..<5 {
+            do { try fm.moveItem(at: gecici, to: son); return fm.fileExists(atPath: son.path) ? .tamam(son) : .hata(kaynak, "klasöre konamadı") }
+            catch { if fm.fileExists(atPath: son.path) { son = benzersizAd(son) } else { break } }   // bu arada aynı adla dosya oluştuysa yeni ad
+        }
+        try? fm.removeItem(at: gecici)
+        return .hata(kaynak, "klasöre konamadı (yazma izni olmayabilir)")
     }
 
     /// Doğrusal (linear) ya da genişletilmiş aralıklı renk uzayı mı? JPG'de bunlar yanlış görünür.
@@ -295,6 +319,7 @@ final class Uygulama: NSObject, NSApplicationDelegate {
     let oranlar: [Double] = [1.0, 0.8, 0.5, 0.2]
     var seciliOlcek: Double { oranlar[max(0, boyutSecici.selectedSegment)] }
     var calisiyor = false
+    var yazilanKlasorler = Set<String>()
     var hazir = false
 
     func applicationDidFinishLaunching(_ n: Notification) {
@@ -467,7 +492,8 @@ final class Uygulama: NSObject, NSApplicationDelegate {
                     return
                 }
                 self.cubuk.isHidden = false
-                self.cubuk.maxValue = Double(dosyalar.count)
+                self.cubuk.maxValue = Double(dosyalar.count) + 1   // son adım: Finder'a haber
+                self.yazilanKlasorler = Set(dosyalar.map { $0.deletingLastPathComponent().path })
                 self.cubuk.doubleValue = 0
                 self.durum.stringValue = "Çevriliyor… 0 / \(dosyalar.count)"
                 DispatchQueue.global(qos: .userInitiated).async {
@@ -491,7 +517,10 @@ final class Uygulama: NSObject, NSApplicationDelegate {
     }
 
     func bitir(tamam: Int, hatalar: [String], bos: Bool) {
-        cubuk.isHidden = true
+        // Dosyalar klasörde: Finder'ın klasörü hemen yenilemesi için haber ver, sonra çubuğu doldur
+        for k in yazilanKlasorler { NSWorkspace.shared.noteFileSystemChanged(k) }
+        yazilanKlasorler = []
+        if bos { cubuk.isHidden = true } else { cubuk.doubleValue = cubuk.maxValue }
         secButonu.isEnabled = true
         calisiyor = false
         if bos {
@@ -500,8 +529,8 @@ final class Uygulama: NSObject, NSApplicationDelegate {
         } else if hatalar.isEmpty {
             durum.textColor = .systemGreen
             durum.stringValue = sonOlcek < 1.0
-                ? "✓ \(tamam) görsel %\(Int((sonOlcek * 100).rounded())) boyutunda JPG yapıldı"
-                : "✓ \(tamam) görsel JPG yapıldı"
+                ? "✓ Bitti: \(tamam) görsel %\(Int((sonOlcek * 100).rounded())) boyutunda JPG yapıldı"
+                : "✓ Bitti: \(tamam) görsel JPG yapıldı"
             NSSound(named: "Glass")?.play()
         } else {
             durum.textColor = .systemOrange
