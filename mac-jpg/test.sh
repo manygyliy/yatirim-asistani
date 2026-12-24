@@ -98,6 +98,20 @@ kontrol "klasör bırakınca çevirir (donuk.jpg'nin üstüne yazmaz)" "[ -f '$G
 for i in $(seq 1 20); do calisiyor_mu || break; sleep 0.5; done
 kontrol "klasörden sonra da kapanır" "! calisiyor_mu"
 
+echo "--- Dev PSB ikona bırakılınca: uygulama ancak dosya klasöre tam girince bitirir"
+/tmp/mv/bin/python -I -c "
+import sys, numpy as np; sys.path.insert(0, '../mac-png/araclar'); import matris
+rgb, al = matris.icerik(12807, 3203)
+sp = ((np.arange(12807)[None, :] * 7 + np.arange(3203)[:, None] * 3) % 256).astype(np.uint8)
+matris.psd(sys.argv[1], 3, [rgb[..., i].astype(np.uint16) * 257 for i in range(3)] + [al.astype(np.uint16) * 257, sp.astype(np.uint16) * 257], 16, surum=2, alfa=True, hizli=True)
+" "$G/dev.psb"
+open -a "$APP" "$G/dev.psb"; sleep 1
+for i in $(seq 1 240); do calisiyor_mu || break; sleep 0.5; done
+kontrol "dev PSB: uygulama kapandığında çıktı klasörde" "[ -s '$G/dev.jpg' ]"
+kontrol "dev PSB: geçici dosya kalmadı" "[ \$(find '$G' -name '*.yapiliyor' | wc -l) -eq 0 ]"
+b1=$(stat -f %z "$G/dev.jpg" 2>/dev/null); sleep 2; b2=$(stat -f %z "$G/dev.jpg" 2>/dev/null)
+kontrol "dev PSB: dosya tam yazılmış (boyutu değişmiyor, açılıyor)" "[ -n '$b1' ] && [ '$b1' = '$b2' ] && [ \"\$(boyut '$G/dev.jpg')\" = '12807 3203 ' ]"
+
 echo "--- PNG Yap ile yan yana"
 kontrol "paket kimliği farklı" "[ \"\$(defaults read '$APP/Contents/Info' CFBundleIdentifier)\" = com.feridunakgungor.jpgyap ]"
 
