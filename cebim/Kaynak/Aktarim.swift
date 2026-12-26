@@ -124,6 +124,18 @@ struct Ileti {
 enum Aktarici {
     static let referans = Date(timeIntervalSinceReferenceDate: 0)
 
+    /// Verilen türü yedekten hedef klasöre çıkarır, kısa sonuç cümlesi döndürür
+    static func calistir(_ t: AktarimTuru, _ y: YedekOkuyucu, hedef: URL, ilerleme: (Double) -> Void) throws -> String {
+        try FileManager.default.createDirectory(at: hedef, withIntermediateDirectories: true)
+        switch t {
+        case .whatsapp: return try whatsapp(y, hedef: hedef, ilerleme: ilerleme)
+        case .mesajlar: return try mesajlar(y, hedef: hedef, rehber: rehberSozlugu((try? kisiler(y)) ?? []), ilerleme: ilerleme)
+        case .rehber: return try rehber(y, hedef: hedef)
+        case .arama: return try arama(y, hedef: hedef, rehber: rehberSozlugu((try? kisiler(y)) ?? []))
+        case .sesli: return try sesli(y, hedef: hedef, ilerleme: ilerleme)
+        }
+    }
+
     /// Apple tarihleri: 2001'den beri saniye ya da nanosaniye
     static func appleTarih(_ v: Any?) -> Date? {
         let d: Double

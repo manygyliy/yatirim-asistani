@@ -19,6 +19,8 @@ struct TelefonOzeti: Equatable {
     var sicaklik: Double?       // pil sıcaklığı (°C)
     var kimlik: String?         // telefonun kimliği (UDID): yedekleri eşlemek için
 
+    var yedekSifreli: Bool?     // telefon yedekleri şifreli mi alıyor (nil: okunamadı)
+
     /// Telefonun kutusundaki kapasite: 128, 256, 512 GB, 1 TB
     var etiketKapasite: Int64? {
         guard let t = toplamBayt, t > 0 else { return nil }
@@ -37,9 +39,15 @@ protocol TelefonBilgisiKaynagi: AnyObject {
 /// Test ve demo için sabit bilgi
 final class DemoTelefonBilgisi: TelefonBilgisiKaynagi {
     var degisti: ((TelefonOzeti?) -> Void)?
-    let ozet: TelefonOzeti?
+    private let sabit: TelefonOzeti?
+    /// Yedek şifresi sahte araçla konur (.sifre dosyası)
+    var ozet: TelefonOzeti? {
+        var o = sabit
+        if let k = ProcessInfo.processInfo.environment["CEBIM_YEDEK_KLASOR"] { o?.yedekSifreli = FileManager.default.fileExists(atPath: k + "/.sifre") }
+        return o
+    }
     init(bos: Bool = false) {
-        ozet = bos ? nil : TelefonOzeti(ad: "Feridun'un iPhone'u", model: "iPhone 15 Pro", urunKodu: "iPhone16,1", iosSurumu: "26.2",
+        sabit = bos ? nil : TelefonOzeti(ad: "Feridun'un iPhone'u", model: "iPhone 15 Pro", urunKodu: "iPhone16,1", iosSurumu: "26.2",
                                         toplamBayt: 255_900_000_000, bosBayt: 69_000_000_000, pilYuzde: 82, sarjOluyor: true, pilSagligi: 89, dongu: 412,
                                         tasarimMah: 3274, tamMah: 2914, sicaklik: 31.4,
                                         kimlik: ProcessInfo.processInfo.environment["CEBIM_DEMO_UDID"] ?? "00008130-000A1B2C3D4E5F60")
@@ -161,6 +169,7 @@ final class GercekTelefonBilgisi: TelefonBilgisiKaynagi {
         o.bosBayt = sayi(d("com.apple.disk_usage", "TotalDataAvailable")) ?? sayi(d("com.apple.disk_usage", "AmountDataAvailable"))
         o.pilYuzde = sayi(d("com.apple.mobile.battery", "BatteryCurrentCapacity")).map { Int($0) }
         o.sarjOluyor = (d("com.apple.mobile.battery", "BatteryIsCharging") as? NSNumber)?.boolValue
+        o.yedekSifreli = (d("com.apple.mobile.backup", "WillEncrypt") as? NSNumber)?.boolValue
         tanilama(dev, &o)
         _ = f.oturumKapat(dev)
         return o

@@ -124,6 +124,15 @@ kontrol "arama geçmişi: şifreli yedekten Excel, kişi adıyla" "unzip -p '$AK
 kontrol "arama geçmişi: şifresiz yedekte olmadığını söylüyor" "{ '$BIN' --test aktar '$YK' SIFRESIZ-1 arama '$AK/x' || true; } | grep -q 'şifreli yedekte'"
 kontrol "yanlış şifre: açıkça söylüyor" "{ '$BIN' --test aktar '$YK' SIFRELI-1 rehber '$AK/y' yanlis || true; } | grep -q 'şifresi yanlış'"
 
+echo "--- Yedek listesi (Apple'ın aracı Info.plist yazmaz)"
+YL=$(mktemp -d)/Backup; mkdir -p "$YL"
+"$BIN" --test yedekyap "$YL" ARACLA-1 >/dev/null; CEBIM_SAHTE_INFO=1 "$BIN" --test yedekyap "$YL" FINDER-1 >/dev/null
+CEBIM_SAHTE_DURUM=uploading "$BIN" --test yedekyap "$YL" YARIM-1 >/dev/null; mkdir "$YL/BOS-1"
+kontrol "sahte yedekte Info.plist yok" "[ ! -e '$YL/ARACLA-1/Info.plist' ] && [ -e '$YL/FINDER-1/Info.plist' ]"
+"$BIN" --test yedekliste "$YL" | sort | sed 's/^/    /'
+kontrol "Info.plist'siz yedek ad, sürüm ve tarihiyle listede" "'$BIN' --test yedekliste '$YL' | grep -q \"^ARACLA-1|Feridun.un iPhone.u|26.2|false|true|true\""
+kontrol "Finder yedeği de listede, yarım kalan tamam sayılmıyor, boş klasör yok" "'$BIN' --test yedekliste '$YL' | grep -q '^FINDER-1|.*|true|true' && '$BIN' --test yedekliste '$YL' | grep -q '^YARIM-1|.*|false|true' && ! '$BIN' --test yedekliste '$YL' | grep -q BOS-1"
+
 echo "--- Telefon paneli"
 baslat CEBIM_DEMO="$ORN" CEBIM_TEST="bolum:telefon;bekle:1.5;koyu:1;bekle:2.5;koyu:0;bolum:foto;bekle:1;bolum:telefon;cik"
 bekle "adim-bitti:bolum:telefon" 200 && sleep 0.3 && cek "panel"
@@ -193,7 +202,7 @@ kontrol "silmeden önce bir kez soruyor, yalnız fazla kopya silindi" "grep -q '
 echo "--- Yedek ve Dışa Aktar sayfaları (sahte yedekleme aracıyla)"
 YK2=$(mktemp -d)/Backup; mkdir -p "$YK2"; IZ=$(mktemp); AK2=$(mktemp -d)
 KIM=00008130-000A1B2C3D4E5F60
-baslat CEBIM_DEMO="$ORN" CEBIM_YEDEK_KLASOR="$YK2" CEBIM_YEDEK_ARACI="$PWD/araclar/sahte_yedek.sh" CEBIM_BIN="$BIN" CEBIM_SAHTE_IZ="$IZ" \
+baslat CEBIM_DEMO="$ORN" CEBIM_YEDEK_KLASOR="$YK2" CEBIM_TEST_BOS=900000000000 CEBIM_YEDEK_ARACI="$PWD/araclar/sahte_yedek.sh" CEBIM_BIN="$BIN" CEBIM_SAHTE_IZ="$IZ" \
   CEBIM_AKTAR_KLASOR="$AK2" CEBIM_TEST_SIFRE=deneme123 CEBIM_TEST="bolum:yedek;bekle:0.5;yedekle;bekle:1;bolum:disaaktar;bekle:0.5;disaaktar:rehber;disaaktar:whatsapp;bolum:yedek;sifre;bekle:0.5;yedekle;bekle:1;bolum:disaaktar;bekle:0.5;disaaktar:arama;bekle:0.5;cik"
 bekle "adim-bitti:bolum:yedek" 300 && cek "yedek-bos"
 bekle "yedek-basladi" && sleep 1.5 && cek "yedek-suruyor"
@@ -214,6 +223,47 @@ Y=$(grep -m1 'yedek-yerlesim:' "$LOG" | sed 's/.*yedek-yerlesim://'); echo "  ye
 kontrol "yedek sayfası ortalı" "ortala '$Y'"
 Y=$(grep -m1 'disaaktar-yerlesim:' "$LOG" | sed 's/.*disaaktar-yerlesim://'); echo "  dışa aktar yerleşim: $Y"
 kontrol "dışa aktar sayfası ortalı" "ortala '$Y'"
+
+echo "--- Daha önce alınmış yedek (Info.plist yok), yarım yedek"
+YK3=$(mktemp -d)/Backup; mkdir -p "$YK3"; AK3=$(mktemp -d); "$BIN" --test yedekyap "$YK3" $KIM >/dev/null
+baslat CEBIM_DEMO="$ORN" CEBIM_YEDEK_KLASOR="$YK3" CEBIM_YEDEK_ARACI="$PWD/araclar/sahte_yedek.sh" CEBIM_AKTAR_KLASOR="$AK3" \
+  CEBIM_TEST="bolum:yedek;bekle:0.5;bolum:disaaktar;disaaktar:rehber;cik"
+bekle "adim-bitti:bolum:yedek" 300 && sleep 0.3 && cek "yedek-var"
+kontrol "eski yedek denemesi kapandı" "bitir"
+grep -E 'yedek-|aktar-' "$LOG" | sed 's/^/    /'
+kontrol "eski yedek yeniden almadan görünüyor ve dışa aktarılıyor" "grep -q 'yedek=$KIM sifreli=false yarim=false' '$LOG' && grep -q 'aktar-bitti:rehber:3 kişi' '$LOG' && ls -R '$AK3' | grep -q Rehber.vcf"
+CEBIM_SAHTE_DURUM=uploading "$BIN" --test yedekyap "$YK3" $KIM >/dev/null
+baslat CEBIM_DEMO="$ORN" CEBIM_YEDEK_KLASOR="$YK3" CEBIM_YEDEK_ARACI="$PWD/araclar/sahte_yedek.sh" CEBIM_TEST="bolum:yedek;cik"
+bekle "adim-bitti:bolum:yedek" 300 && cek "yedek-yarim"
+bitir; kontrol "yarım yedek iyi sayılmıyor" "grep -q 'yedek=- sifreli=false yarim=true' '$LOG'"
+
+echo "--- Seçerek yedekleme"
+YK4=$(mktemp -d)/Backup; mkdir -p "$YK4"; MS=$(mktemp -d)/Masaustu; mkdir -p "$MS"; IZ=$(mktemp); STEL=$(mktemp -d)/tel; cp -Rp "$ORN" "$STEL"
+baslat CEBIM_DEMO="$STEL" CEBIM_YEDEK_KLASOR="$YK4" CEBIM_YEDEK_ARACI="$PWD/araclar/sahte_yedek.sh" CEBIM_BIN="$BIN" CEBIM_SAHTE_IZ="$IZ" CEBIM_MASAUSTU="$MS" \
+  CEBIM_TEST_BOS=900000000000 CEBIM_TEST_SIFRE=deneme123 \
+  CEBIM_TEST="bolum:yedek;bekle:0.3;tikla:satir-videolar;tikla:satir-arama;bekle:0.3;secerek;secim:hicbiri;secim:hepsi;bekle:0.5;koyu:1;bekle:0.5;koyu:0;secerek;sifre;bekle:0.5;secim:rehber,arama;bekle:0.5;secerek;cik"
+bekle "adim-bitti:tikla:satir-arama" 300 && cek "sec-video"
+bekle "secerek-bitti" 300; ls -R "$MS" | sed 's/^/    /'
+kontrol "satıra tıklayınca işaretleniyor, arama geçmişi şifresizken seçilemiyor" "[ \$(grep -c 'tik:satir secili=videolar$' '$LOG') = 2 ]"
+kontrol "yalnız video: tam yedek almadan Masaüstü'nde" "[ ! -s '$IZ' ] && [ \$(find '$MS' -type f | wc -l) = \$(ls '$ORN' | grep -c MOV) ] && cmp -s '$ORN/IMG_1016.MOV' \"\$(find '$MS' -name IMG_1016.MOV)\""
+bekle "adim-bitti:secim:hepsi" 300 && cek "sec-hepsi"
+bekle "adim-bitti:koyu:1" 300 && cek "sec-hepsi-koyu"
+bekle "yedek-basladi" 300 && sleep 1.5 && cek "sec-suruyor"
+bekle "bilgi:Yedek hazır.*" 100
+bekle "adim:sifre" 600 ; bekle "adim-bitti:sifre" 300 && bekle "adim-bitti:secim:rehber,arama" 300 && cek "sec-sifreli"
+bekle "adim:cik" 900
+kontrol "seçerek yedekleme kapandı" "bitir"
+grep -E 'yedek-|secerek-|secim:|yer:|soru:|bilgi:|tik:' "$LOG" | sed 's/^/    /'; ls -R "$MS" | sed 's/^/    /'
+kontrol "hepsi: fotoğraf, video, WhatsApp, Mesajlar, Rehber, sesli not tek klasörde" "find '$MS' -path '*Fotoğraflar/IMG_1001.jpg' | grep -q . && find '$MS' -name index.html | grep -q WhatsApp && find '$MS' -name index.html | grep -q Mesajlar && find '$MS' -name Rehber.vcf | grep -q . && find '$MS' -name '*Müşteri toplantısı.m4a' | grep -q . && [ \$(find '$MS' -path '*Fotoğraflar/*' -type f | wc -l) = \$(ls '$ORN' | grep -vc MOV) ]"
+kontrol "şifreli: arama geçmişi ve rehber" "grep -q 'secim:rehber,arama$' '$LOG' && find '$MS' -name 'Arama geçmişi.xlsx' | grep -q . && [ \$(find '$MS' -name Rehber.vcf | wc -l) = 2 ]"
+kontrol "hiçbirinde eksik kalmadı, telefondan bir şey silinmedi" "[ \$(grep -c 'secerek-bitti:.*olmadi=$' '$LOG') = 3 ] && [ \$(ls '$STEL' | wc -l) = \$(ls '$ORN' | wc -l) ]"
+kontrol "şifre günlüğe yazılmadı" "! grep -q deneme123 '$LOG'"
+# Mac'te yer az, telefonda olmayan uygulama
+baslat CEBIM_DEMO="$ORN" CEBIM_YEDEK_KLASOR="$YK4" CEBIM_YEDEK_ARACI="$PWD/araclar/sahte_yedek.sh" CEBIM_BIN="$BIN" CEBIM_SAHTE_IZ="$IZ" CEBIM_MASAUSTU="$MS" \
+  CEBIM_TEST_BOS=5000000000 CEBIM_TEST_SIFRE=yanlis CEBIM_TEST="bolum:yedek;yedekle;cik"
+bekle "soru:Mac'te yer yetmeyebilir" 300 && sleep 0.7 && cek "yer-yetmez"
+bekle "adim:cik" 300; bitir
+kontrol "Mac'te yer yetmeyecekse önce söylüyor" "grep -q \"soru:Mac'te yer yetmeyebilir\" '$LOG'"
 
 echo "--- Bağlantı ekranları"
 for d in araniyor kilitli okunuyor; do
