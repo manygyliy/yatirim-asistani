@@ -60,6 +60,8 @@ bekle() { for i in $(seq 1 ${2:-150}); do grep -q -- "$1" "$LOG" 2>/dev/null && 
 cek() { screencapture -x "$EKRAN/$1.png" || echo "  ekran görüntüsü alınamadı: $1"; }
 bitir() { for i in $(seq 1 50); do kill -0 $PID 2>/dev/null || return 0; sleep 0.1; done; kill $PID 2>/dev/null; echo "  (kendisi kapanmadı)"; return 1; }
 
+ortala() { python3 -c "import sys,re; d={k:float(v) for k,v in re.findall(r'(\w+)=([-\d.]+)', sys.argv[1])}; ok=abs(d['sol']-d['sag'])<=1.5 and d['ust']>=30 and d['alt']>=20; ok=ok and (('yuzdeSol' not in d) or abs(d['yuzdeSol']-d['yuzdeSag'])<=1.5); sys.exit(0 if ok else 1)" "$1"; }
+
 # "test.sh sekme" yalnız bu bölümü çalıştırır (CI'da diğer testlerle yan yana)
 if [ "${1:-}" = sekme ]; then
 echo "--- Yer aç: silmeden sonra diğer sekmeler (gerçek fare tıklamasıyla)"
@@ -94,6 +96,8 @@ kontrol "vazgeçince ve bir kısmı silinemeyince de sekmeler açılıyor" "grep
 exit $HATA
 fi
 
+# "test.sh yedek" yalnız paket, dönüştürme ve yedek bölümlerini çalıştırır
+if [ "${1:-}" != yedek ]; then
 echo "--- Telefon bilgisi"
 kontrol "MobileDevice altyapısı açılıyor" "[ \"\$('$BIN' --test md)\" = var ]"
 P=$("$BIN" --test pil); echo "  $P"
@@ -105,6 +109,8 @@ echo "--- Pil ayrıntısı ve parça karşılaştırma"
 D=$("$BIN" --test pildetay); echo "  $D"
 kontrol "pil ayrıntısı (sağlık, döngü, kapasite, sıcaklık, öngörülen döngü, yorumlar)" "[ '$D' = '93|233|3561|3301|30.5|1000|500|1000|Pil çok iyi durumda|Pil yıpranmaya başladı|Pili değiştirme zamanı geldi|Bu iPhone pil sağlığını göstermiyor' ]"
 kontrol "three.js sıvı dosyası pakette" "[ -s '$APP/Contents/Resources/sivi.html' ] && grep -q 'hareketAzalt' '$APP/Contents/Resources/sivi.html'"
+
+fi
 
 echo "--- Yedekten aktarma (sahte yedeklerle)"
 YK=$(mktemp -d)/Backup; mkdir -p "$YK"; AK=$(mktemp -d)
@@ -133,6 +139,7 @@ kontrol "sahte yedekte Info.plist yok" "[ ! -e '$YL/ARACLA-1/Info.plist' ] && [ 
 kontrol "Info.plist'siz yedek ad, sürüm ve tarihiyle listede" "'$BIN' --test yedekliste '$YL' | grep -q \"^ARACLA-1|Feridun.un iPhone.u|26.2|false|true|true\""
 kontrol "Finder yedeği de listede, yarım kalan tamam sayılmıyor, boş klasör yok" "'$BIN' --test yedekliste '$YL' | grep -q '^FINDER-1|.*|true|true' && '$BIN' --test yedekliste '$YL' | grep -q '^YARIM-1|.*|false|true' && ! '$BIN' --test yedekliste '$YL' | grep -q BOS-1"
 
+if [ "${1:-}" != yedek ]; then
 echo "--- Telefon paneli"
 baslat CEBIM_DEMO="$ORN" CEBIM_TEST="bolum:telefon;bekle:1.5;koyu:1;bekle:2.5;koyu:0;bolum:foto;bekle:1;bolum:telefon;cik"
 bekle "adim-bitti:bolum:telefon" 200 && sleep 0.3 && cek "panel"
@@ -171,7 +178,6 @@ bekle "adim-bitti:git:telefon" 300 && sleep 0.4 && cek "telefon-yeniden-dolum"
 bekle "adim:cik" 300
 kontrol "pil sayfası açıldı ve kapandı" "bitir"
 grep -E 'pil-|seviye' "$LOG" | sed 's/^/    /'
-ortala() { python3 -c "import sys,re; d={k:float(v) for k,v in re.findall(r'(\w+)=([-\d.]+)', sys.argv[1])}; ok=abs(d['sol']-d['sag'])<=1.5 and d['ust']>=30 and d['alt']>=20; ok=ok and (('yuzdeSol' not in d) or abs(d['yuzdeSol']-d['yuzdeSag'])<=1.5); sys.exit(0 if ok else 1)" "$1"; }
 Y=$(grep -m1 'pil-yerlesim:' "$LOG" | sed 's/.*pil-yerlesim://'); echo "  pil yerleşim: $Y"
 kontrol "pil sayfası ortalı, yüzde pilin ortasında, kesilme yok" "ortala '$Y'"
 if grep -q 'sivi:webgl' "$LOG"; then
@@ -198,6 +204,8 @@ kontrol "bulanık: bulanık kare var, net kareler yok" "grep 'yer-bitti:' '$LOG'
 kontrol "videolar büyükten küçüğe" "grep -q 'video=IMG_1025.MOV,IMG_1016.MOV' '$LOG'"
 kontrol "kopyalarda fazla olan seçili, saklanacak seçili değil" "grep -q 'yer-secili:1' '$LOG'"
 kontrol "silmeden önce bir kez soruyor, yalnız fazla kopya silindi" "grep -q 'soru:1 öğe telefondan silinsin mi' '$LOG' && grep -q 'silindi:1' '$LOG' && { [ -e '$YTEL/IMG_1001.HEIC' ] || [ -e '$YTEL/IMG_1020.JPG' ]; } && ! { [ -e '$YTEL/IMG_1001.HEIC' ] && [ -e '$YTEL/IMG_1020.JPG' ]; }"
+
+fi
 
 echo "--- Yedek ve Dışa Aktar sayfaları (sahte yedekleme aracıyla)"
 YK2=$(mktemp -d)/Backup; mkdir -p "$YK2"; IZ=$(mktemp); AK2=$(mktemp -d)
@@ -264,6 +272,8 @@ baslat CEBIM_DEMO="$ORN" CEBIM_YEDEK_KLASOR="$YK4" CEBIM_YEDEK_ARACI="$PWD/aracl
 bekle "soru:Mac'te yer yetmeyebilir" 300 && sleep 0.7 && cek "yer-yetmez"
 bekle "adim:cik" 300; bitir
 kontrol "Mac'te yer yetmeyecekse önce söylüyor" "grep -q \"soru:Mac'te yer yetmeyebilir\" '$LOG'"
+
+[ "${1:-}" = yedek ] && exit $HATA
 
 echo "--- Bağlantı ekranları"
 for d in araniyor kilitli okunuyor; do
