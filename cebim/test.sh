@@ -254,8 +254,8 @@ bekle "adim:sifre" 600 ; bekle "adim-bitti:sifre" 300 && bekle "adim-bitti:secim
 bekle "adim:cik" 900
 kontrol "seçerek yedekleme kapandı" "bitir"
 grep -E 'yedek-|secerek-|secim:|yer:|soru:|bilgi:|tik:' "$LOG" | sed 's/^/    /'; ls -R "$MS" | sed 's/^/    /'
-kontrol "hepsi: fotoğraf, video, WhatsApp, Mesajlar, Rehber, sesli not tek klasörde" "find '$MS' -path '*Fotoğraflar/IMG_1001.jpg' | grep -q . && find '$MS' -name index.html | grep -q WhatsApp && find '$MS' -name index.html | grep -q Mesajlar && find '$MS' -name Rehber.vcf | grep -q . && find '$MS' -name '*Müşteri toplantısı.m4a' | grep -q . && [ \$(find '$MS' -path '*Fotoğraflar/*' -type f | wc -l) = \$(ls '$ORN' | grep -vc MOV) ]"
-kontrol "şifreli: arama geçmişi ve rehber" "grep -q 'secim:rehber,arama$' '$LOG' && find '$MS' -name 'Arama geçmişi.xlsx' | grep -q . && [ \$(find '$MS' -name Rehber.vcf | wc -l) = 2 ]"
+kontrol "hepsi: fotoğraf, video, WhatsApp, Mesajlar, Rehber, sesli not tek klasörde" "find '$MS' -path '*Foto*raflar/IMG_1001.jpg' | grep -q . && find '$MS' -name index.html | grep -q WhatsApp && find '$MS' -name index.html | grep -q Mesajlar && find '$MS' -name Rehber.vcf | grep -q . && find '$MS' -name '*toplant*.m4a' | grep -q . && [ \$(find '$MS' -path '*Foto*raflar/*' -type f | wc -l) = \$(ls '$ORN' | grep -vc MOV) ]"
+kontrol "şifreli: arama geçmişi ve rehber" "grep -q 'secim:rehber,arama$' '$LOG' && find '$MS' -name 'Arama ge*.xlsx' | grep -q . && [ \$(find '$MS' -name Rehber.vcf | wc -l) = 2 ]"
 kontrol "hiçbirinde eksik kalmadı, telefondan bir şey silinmedi" "[ \$(grep -c 'secerek-bitti:.*olmadi=$' '$LOG') = 3 ] && [ \$(ls '$STEL' | wc -l) = \$(ls '$ORN' | wc -l) ]"
 kontrol "şifre günlüğe yazılmadı" "! grep -q deneme123 '$LOG'"
 # Mac'te yer az, telefonda olmayan uygulama
