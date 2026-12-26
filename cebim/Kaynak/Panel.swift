@@ -162,10 +162,12 @@ final class PanelDugmesi: NSButton {
         return NSSize(width: ceil(g) + 34, height: 38)
     }
     func metinAyarla(_ m: String) { metin = m; renkler(); invalidateIntrinsicContentSize() }
-    override var isEnabled: Bool { didSet { alphaValue = isEnabled ? 1 : 0.55 } }
+    override var isEnabled: Bool { didSet { alphaValue = isEnabled ? 1 : 0.55; if isEnabled != oldValue { renkler() } } }
     override func viewDidChangeEffectiveAppearance() { renkler() }
     func renkler() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
+            // Kapalıyken koyu zeminde yazı okunmaz: ikincil renkler
+            let birincil = self.birincil && isEnabled
             let zemin = birincil ? Renk.dinamik(Renk.hex(0x14201D), Renk.hex(0xE9EFEC)) : Renk.dinamik(Renk.hex(0xE4EBE8), Renk.hex(0x2A3034))
             let yazi = birincil ? Renk.dinamik(.white, Renk.hex(0x14201D)) : NSColor.labelColor
             layer?.backgroundColor = zemin.cgColor

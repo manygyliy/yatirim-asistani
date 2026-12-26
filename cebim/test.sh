@@ -245,6 +245,13 @@ baslat CEBIM_DEMO="$ORN" CEBIM_YEDEK_KLASOR="$YK3" CEBIM_YEDEK_ARACI="$PWD/aracl
 bekle "adim-bitti:bolum:yedek" 300 && cek "yedek-yarim"
 bitir; kontrol "yarım yedek iyi sayılmıyor" "grep -q 'yedek=- sifreli=false yarim=true' '$LOG'"
 
+chmod 000 "$YK3"
+baslat CEBIM_DEMO="$ORN" CEBIM_YEDEK_KLASOR="$YK3" CEBIM_YEDEK_ARACI="$PWD/araclar/sahte_yedek.sh" CEBIM_TEST="pencere:940x620;bolum:yedek;koyu:1;cik"
+bekle "adim-bitti:koyu:1" 300 && cek "yedek-izin-yok"
+bitir; chmod 755 "$YK3"
+Y=$(grep -m1 'yedek-yerlesim:' "$LOG" | sed 's/.*yedek-yerlesim://'); echo "  en küçük pencere, izin uyarısıyla: $Y"
+kontrol "izin yokken söylüyor, en küçük pencereye sığıyor" "grep -q 'yedek-durum:erisim=false' '$LOG' && ortala '$Y'"
+
 echo "--- Seçerek yedekleme"
 YK4=$(mktemp -d)/Backup; mkdir -p "$YK4"; MS=$(mktemp -d)/Masaustu; mkdir -p "$MS"; IZ=$(mktemp); STEL=$(mktemp -d)/tel; cp -Rp "$ORN" "$STEL"
 baslat CEBIM_DEMO="$STEL" CEBIM_YEDEK_KLASOR="$YK4" CEBIM_YEDEK_ARACI="$PWD/araclar/sahte_yedek.sh" CEBIM_BIN="$BIN" CEBIM_SAHTE_IZ="$IZ" CEBIM_MASAUSTU="$MS" \
