@@ -107,6 +107,11 @@ final class TestSurucusu {
             log("secim:\(ana.yedekPaneli.secili.map { $0.rawValue }.joined(separator: ","))")
             sonra(0.6)
         case "secerek": ana.secerekTiklandi()
+        case "pencere":
+            // pencere:1190x628
+            let b = arg.split(separator: "x").compactMap { Double($0) }
+            if b.count == 2 { ana.pencere.setContentSize(NSSize(width: b[0], height: b[1])) }
+            sonra(0.6)
         case "disaaktar": ana.aktarBaslat(AktarimTuru(rawValue: arg) ?? .rehber)
         case "tikla":
             // Gerçek fare tıklaması: örten bir katman varsa tıklama yutulur (yerTuruAyarla'yı doğrudan çağırmak bunu göstermez)

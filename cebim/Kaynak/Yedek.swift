@@ -319,6 +319,9 @@ final class YedekPaneli: SayfaPaneli {
         y.orientation = .vertical; y.alignment = .leading; y.spacing = 14
         y.translatesAutoresizingMaskIntoConstraints = false
         y.widthAnchor.constraint(equalToConstant: 330).isActive = true
+        // Kısa sütun uzun olana göre gerilmesin
+        y.setHuggingPriority(.required, for: .vertical)
+        for case let k as Kart in v { k.yigin.setHuggingPriority(.required, for: .vertical) }
         for i in tam { v[i].widthAnchor.constraint(equalTo: y.widthAnchor).isActive = true }
         return y
     }
