@@ -319,6 +319,23 @@ kontrol "4 öğe alındı ve telefondan silindi" "grep -q 'aktar-sonuc:alinan=4 
 kontrol "alınanlar: video aynı, fotoğraflar JPG" "[ -f '$AL/IMG_1016.MOV' ] && [ -f '$AL/IMG_1015.jpg' ] && [ -f '$AL/IMG_1010.jpg' ] && [ -f '$AL/IMG_1009.JPG' ]"
 kontrol "alınanlar telefondan silindi, diğerleri duruyor" "[ ! -e '$TEL/IMG_1016.MOV' ] && [ ! -e '$TEL/IMG_1010.HEIC' ] && [ -e '$TEL/IMG_1008.HEIC' ]"
 
+echo "--- Net önizleme ve büyüt/küçült çubuğu"
+baslat CEBIM_DEMO="$ORN" CEBIM_TEST="bolum:foto;bekle:2;boyut:150;boyut:340;boyut:90;bekle:0.5;boyut:150;cik"
+bekle "adim-bitti:boyut:150" 300 && cek "izgara-normal"
+bekle "adim-bitti:boyut:340" 300 && cek "izgara-buyuk"
+bekle "adim-bitti:boyut:90" 300 && cek "izgara-kucuk"
+kontrol "uygulama kapandı" "bitir"
+grep -E 'onizleme' "$LOG" | sed 's/^/    /'
+oniz() { python3 -c "
+import sys,re
+L=[dict((k,int(v)) for k,v in re.findall(r'(\w+)=(\d+)',l)) for l in open(sys.argv[1]) if l.startswith('onizleme:')]
+if len(L)<4: sys.exit(1)
+n,b,k=L[0],L[1],L[2]
+ok=all(x['gorunen']>0 and x['net']==x['gorunen'] for x in L)
+ok=ok and b['boy']>n['boy']>k['boy'] and b['istenen']>n['istenen'] and b['gorunen']<n['gorunen']<=k['gorunen']
+sys.exit(0 if ok else 1)" "$LOG"; }
+kontrol "çubukla hücreler büyüyüp küçülüyor, görünen her önizleme hücre boyunda net" "oniz"
+
 echo "--- Hakkında penceresi"
 baslat CEBIM_DEMO="$ORN" CEBIM_DEMO_DURUM=araniyor CEBIM_TEST="bekle:4;cik"
 bekle "adim:bekle" 100

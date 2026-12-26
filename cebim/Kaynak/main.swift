@@ -143,6 +143,11 @@ final class TestSurucusu {
             // three.js sıvısının anlık seviyesini yaz (dolum animasyonu denetimi)
             let sivi = arg == "pil" ? ana.pilPaneli.pil : ana.panel.telefon
             sivi.webSeviye { s in self.log("seviye:\(arg.isEmpty ? "" : arg + "=")\(s.map { String(format: "%.3f", $0) } ?? "yok")"); self.adimBitti() }
+        case "boyut":
+            // Izgara büyüt/küçült çubuğunu kaydır, net önizlemelerin gelmesini bekle
+            ana.boyutCubugu.doubleValue = Double(arg) ?? 150
+            ana.boyutDegisti()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) { self.log("onizleme:\(ana.onizlemeOzeti())"); self.adimBitti() }
         case "bekle": sonra(Double(arg) ?? 1)
         case "cik": NSApp.terminate(nil)
         default: log("bilinmeyen-adim:\(simdiki)"); sonra(0.1)

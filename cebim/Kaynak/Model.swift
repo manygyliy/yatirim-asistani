@@ -17,6 +17,11 @@ final class Oge: Hashable {
     let kaynak: AnyObject
     var kucukResim: NSImage?
     var kucukIstendi = false
+    /// Izgarada net görünmesi için büyük önizleme (piksel: uzun kenar)
+    var onizleme: NSImage?
+    var onizlemePiksel = 0
+    var onizlemeIstenen = 0
+    var gorunenResim: NSImage? { onizleme ?? kucukResim }
     /// nil: henüz bakılmadı
     var ekranFotografi: Bool?
     /// Yer açma için: küçük resmin parmak izi (dHash) ve netlik puanı (nil: henüz incelenmedi)
@@ -68,6 +73,8 @@ protocol TelefonKaynagi: AnyObject {
     var iCloudAcik: Bool? { get }
     func basla()
     func kucukResimIste(_ oge: Oge, _ bitti: @escaping (NSImage?) -> Void)
+    /// Uzun kenarı en çok `piksel` olan net önizleme
+    func onizlemeIste(_ oge: Oge, piksel: Int, _ bitti: @escaping (NSImage?) -> Void)
     func metadataIste(_ oge: Oge, _ bitti: @escaping ([AnyHashable: Any]?) -> Void)
     /// Dosyayı verilen (boş) klasöre indirir
     func indir(_ oge: Oge, klasor: URL, _ bitti: @escaping (URL?, String?) -> Void)

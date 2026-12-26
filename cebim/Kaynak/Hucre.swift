@@ -3,7 +3,9 @@ import Cocoa
 
 /// Sütun sayısını pencere genişliğine göre ayarlayan, hücreleri tam ortalayan düzen
 final class IzgaraDuzeni: NSCollectionViewFlowLayout {
-    let hedef: CGFloat = 150, bosluk: CGFloat = 6, kenar: CGFloat = 16
+    /// Kaydırma çubuğuyla değişen hedef hücre boyu (nokta)
+    var hedef: CGFloat = 150
+    let bosluk: CGFloat = 6, kenar: CGFloat = 16
 
     override func prepare() {
         if let cv = collectionView {
@@ -152,7 +154,7 @@ final class Hucre: NSCollectionViewItem {
         gorunum.rozetVurgu = vurgu
         gorunum.video = o.tur == .video
         gorunum.sureEtiket.stringValue = o.tur == .video ? Bicim.sure(o.sure) : ""
-        gorunum.resimAyarla(o.kucukResim)
+        gorunum.resimAyarla(o.gorunenResim)
         gorunum.secili = isSelected
         gorunum.needsLayout = true
         view.setAccessibilityLabel(o.ad)

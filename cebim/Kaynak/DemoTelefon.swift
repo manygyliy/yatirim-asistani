@@ -72,7 +72,14 @@ final class DemoTelefon: TelefonKaynagi {
         delegate?.ogelerDegisti()
     }
 
-    func kucukResimIste(_ oge: Oge, _ bitti: @escaping (NSImage?) -> Void) {
+    func kucukResimIste(_ oge: Oge, _ bitti: @escaping (NSImage?) -> Void) { resim(oge, 320, bekle: 0.05, bitti) }
+
+    func onizlemeIste(_ oge: Oge, piksel: Int, _ bitti: @escaping (NSImage?) -> Void) {
+        // Telefondan büyük önizleme daha yavaş gelir
+        resim(oge, piksel, bekle: 0.15, bitti)
+    }
+
+    private func resim(_ oge: Oge, _ piksel: Int, bekle: Double, _ bitti: @escaping (NSImage?) -> Void) {
         let u = oge.kaynak as! URL
         let tur = oge.tur
         DispatchQueue.global().async {
@@ -80,17 +87,17 @@ final class DemoTelefon: TelefonKaynagi {
             if tur == .video {
                 let g = AVAssetImageGenerator(asset: AVURLAsset(url: u))
                 g.appliesPreferredTrackTransform = true
-                g.maximumSize = CGSize(width: 320, height: 320)
+                g.maximumSize = CGSize(width: piksel, height: piksel)
                 cg = try? g.copyCGImage(at: CMTime(seconds: 0.5, preferredTimescale: 600), actualTime: nil)
             } else if let src = CGImageSourceCreateWithURL(u as CFURL, nil) {
                 let o: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
                                           kCGImageSourceCreateThumbnailWithTransform: true,
-                                          kCGImageSourceThumbnailMaxPixelSize: 320]
+                                          kCGImageSourceThumbnailMaxPixelSize: piksel]
                 cg = CGImageSourceCreateThumbnailAtIndex(src, CGImageSourceGetPrimaryImageIndex(src), o as CFDictionary)
             }
             let resim = cg.map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
             // Telefondaki gibi biraz gecikme
-            Thread.sleep(forTimeInterval: 0.05)
+            Thread.sleep(forTimeInterval: bekle)
             DispatchQueue.main.async { bitti(resim) }
         }
     }

@@ -97,6 +97,13 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
     private let yerButon = NSButton(title: "Değiştir…", target: nil, action: nil)
     let silButon = NSButton(title: "Telefondan Sil", target: nil, action: nil)
     let aktarButon = NSButton(title: "Mac'e Al", target: nil, action: nil)
+    /// Izgara büyüt/küçült (Fotoğraflar uygulamasındaki gibi)
+    let boyutCubugu = NSSlider(value: 150, minValue: 90, maxValue: 360, target: nil, action: nil)
+    private let boyutYigin = NSStackView()
+    private var onizlemeKuyrugu: [Oge] = []
+    private var onizlemeCalisan = 0
+    private var onizlemeSirasi: [Oge] = []   // bellekte tutulan büyük önizlemeler, eskiden yeniye
+    private var yukseltmeBekliyor = false
     private let durumKatmani = DurumKatmani(opak: true)
     private let bosKatman = DurumKatmani(opak: false)
     let kenar = KenarCubugu()
@@ -287,6 +294,8 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         kaydirma.hasVerticalScroller = true
         kaydirma.drawsBackground = false
         kaydirma.automaticallyAdjustsContentInsets = false
+        kaydirma.contentView.postsBoundsChangedNotifications = true
+        NotificationCenter.default.addObserver(self, selector: #selector(gorunenleriYukselt), name: NSView.boundsDidChangeNotification, object: kaydirma.contentView)
 
         // Alt çubuk
         silKutusu.target = self; silKutusu.action = #selector(silKutusuDegisti)
@@ -308,12 +317,29 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         aktarButon.bezelStyle = .rounded
         aktarButon.keyEquivalent = "\r"
         aktarButon.target = self; aktarButon.action = #selector(aktarTiklandi)
-        for v in [solYigin, silButon, aktarButon] as [NSView] { alt.addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
+        let kayitli = UserDefaults.standard.double(forKey: "izgaraBoyutu")
+        boyutCubugu.doubleValue = kayitli > 0 ? kayitli : 150
+        boyutCubugu.controlSize = .small
+        boyutCubugu.isContinuous = true
+        boyutCubugu.target = self; boyutCubugu.action = #selector(boyutDegisti)
+        boyutCubugu.toolTip = "Büyüt / küçült"
+        let kucukSimge = NSImageView(image: NSImage(systemSymbolName: "photo", accessibilityDescription: "küçült") ?? NSImage())
+        kucukSimge.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 9, weight: .regular)
+        let buyukSimge = NSImageView(image: NSImage(systemSymbolName: "photo", accessibilityDescription: "büyüt") ?? NSImage())
+        buyukSimge.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
+        for s in [kucukSimge, buyukSimge] { s.contentTintColor = .secondaryLabelColor }
+        for v in [kucukSimge, boyutCubugu, buyukSimge] as [NSView] { boyutYigin.addArrangedSubview(v) }
+        boyutYigin.orientation = .horizontal; boyutYigin.spacing = 6; boyutYigin.alignment = .centerY
+        (izgara.collectionViewLayout as? IzgaraDuzeni)?.hedef = CGFloat(boyutCubugu.doubleValue)
+        for v in [solYigin, boyutYigin, silButon, aktarButon] as [NSView] { alt.addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
         NSLayoutConstraint.activate([
             alt.heightAnchor.constraint(equalToConstant: 64),
             solYigin.leadingAnchor.constraint(equalTo: alt.leadingAnchor, constant: 18),
             solYigin.centerYAnchor.constraint(equalTo: alt.centerYAnchor),
-            solYigin.trailingAnchor.constraint(lessThanOrEqualTo: silButon.leadingAnchor, constant: -16),
+            solYigin.trailingAnchor.constraint(lessThanOrEqualTo: boyutYigin.leadingAnchor, constant: -16),
+            boyutCubugu.widthAnchor.constraint(equalToConstant: 110),
+            boyutYigin.trailingAnchor.constraint(equalTo: silButon.leadingAnchor, constant: -24),
+            boyutYigin.centerYAnchor.constraint(equalTo: alt.centerYAnchor),
             yerEtiket.widthAnchor.constraint(lessThanOrEqualToConstant: 340),
             aktarButon.trailingAnchor.constraint(equalTo: alt.trailingAnchor, constant: -16),
             aktarButon.centerYAnchor.constraint(equalTo: alt.centerYAnchor),
@@ -527,11 +553,112 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
             o.kucukIstendi = true
             kaynak.kucukResimIste(o) { [weak self] r in
                 o.kucukResim = r
-                guard let self = self else { return }
-                for case let g as Hucre in self.izgara.visibleItems() where g.oge === o { g.gorunum.resimAyarla(r) }
+                guard let self = self, o.onizleme == nil else { return }
+                self.hucreyiYenile(o)
             }
         }
+        onizlemeIste(o)
         return h
+    }
+
+    // MARK: Net önizleme
+
+    private func hucreyiYenile(_ o: Oge) {
+        for case let g as Hucre in izgara.visibleItems() where g.oge === o { g.gorunum.resimAyarla(o.gorunenResim) }
+    }
+
+    /// Hücre boyuna (ekranın retina ölçeğiyle) göre gereken piksel; az sayıda basamak, sık sık yeniden istenmesin
+    var istenenPiksel: Int {
+        let boy = (izgara.collectionViewLayout as? NSCollectionViewFlowLayout)?.itemSize.width ?? 150
+        let gereken = Int(ceil(boy * (pencere.backingScaleFactor > 0 ? pencere.backingScaleFactor : 2)))
+        return [256, 384, 512, 768, 1024].first { $0 >= gereken } ?? 1024
+    }
+
+    private func onizlemeIste(_ o: Oge) {
+        let px = istenenPiksel
+        guard o.onizlemePiksel < px, o.onizlemeIstenen < px else { return }
+        o.onizlemeIstenen = px
+        onizlemeKuyrugu.removeAll { $0 === o }
+        onizlemeKuyrugu.append(o)
+        // Görünürlük yerleşimden sonra belli olur
+        DispatchQueue.main.async { [weak self] in self?.onizlemeSonraki() }
+    }
+
+    /// Kaydırınca ve çubuk bırakılınca: görünen hücreler için net önizleme iste
+    @objc func gorunenleriYukselt() {
+        guard !yukseltmeBekliyor else { return }
+        yukseltmeBekliyor = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+            guard let self = self else { return }
+            self.yukseltmeBekliyor = false
+            for case let h as Hucre in self.izgara.visibleItems() { if let o = h.oge { self.onizlemeIste(o) } }
+        }
+    }
+
+    private func onizlemeSonraki() {
+        let gorunen = Set(izgara.indexPathsForVisibleItems().compactMap { $0.item < gosterilen.count ? ObjectIdentifier(gosterilen[$0.item]) : nil })
+        while onizlemeCalisan < 3, let o = onizlemeKuyrugu.popLast() {
+            // Kaydırıp geçilen öğeyi atla; yeniden görününce tekrar istenir
+            guard gorunen.contains(ObjectIdentifier(o)) else { o.onizlemeIstenen = o.onizlemePiksel; continue }
+            let px = o.onizlemeIstenen
+            onizlemeCalisan += 1
+            kaynak.onizlemeIste(o, piksel: px) { [weak self] r in
+                guard let self = self else { return }
+                self.onizlemeCalisan -= 1
+                if let r = r, px > o.onizlemePiksel {
+                    o.onizleme = r; o.onizlemePiksel = px
+                    self.onizlemeSirasi.removeAll { $0 === o }
+                    self.onizlemeSirasi.append(o)
+                    self.bellekSinirla()
+                    self.hucreyiYenile(o)
+                } else if r == nil {
+                    o.onizlemePiksel = max(o.onizlemePiksel, px)   // telefon veremedi: küçükle kal, tekrar sorma
+                }
+                self.onizlemeSonraki()
+                if self.onizlemeCalisan == 0 && self.onizlemeKuyrugu.isEmpty { self.test?.log("onizleme-bitti:\(self.onizlemeOzeti())") }
+            }
+        }
+    }
+
+    /// Belleği şişirmesin: büyük önizlemelerin toplamı ~350 MB'ı geçince en eskiyi bırak
+    private func bellekSinirla() {
+        let gorunen = Set(izgara.visibleItems().compactMap { ($0 as? Hucre)?.oge }.map { ObjectIdentifier($0) })
+        var toplam = onizlemeSirasi.reduce(0) { $0 + $1.onizlemePiksel * $1.onizlemePiksel * 4 }
+        var i = 0
+        while toplam > 350_000_000 && i < onizlemeSirasi.count {
+            let o = onizlemeSirasi[i]
+            if gorunen.contains(ObjectIdentifier(o)) { i += 1; continue }
+            toplam -= o.onizlemePiksel * o.onizlemePiksel * 4
+            o.onizleme = nil; o.onizlemePiksel = 0; o.onizlemeIstenen = 0
+            onizlemeSirasi.remove(at: i)
+        }
+    }
+
+    /// Test için: görünen hücrelerin boyu ve önizleme çözünürlükleri
+    func onizlemeOzeti() -> String {
+        let boy = (izgara.collectionViewLayout as? NSCollectionViewFlowLayout)?.itemSize.width ?? 0
+        let gorunen = izgara.indexPathsForVisibleItems().compactMap { $0.item < gosterilen.count ? gosterilen[$0.item] : nil }
+        let enAz = gorunen.map { $0.onizlemePiksel }.min() ?? 0
+        let net = gorunen.filter { $0.onizlemePiksel >= istenenPiksel }.count
+        return "boy=\(Int(boy)) istenen=\(istenenPiksel) gorunen=\(gorunen.count) net=\(net) enaz=\(enAz)"
+    }
+
+    @objc func boyutDegisti() {
+        UserDefaults.standard.set(boyutCubugu.doubleValue, forKey: "izgaraBoyutu")
+        guard let d = izgara.collectionViewLayout as? IzgaraDuzeni else { return }
+        let yeni = CGFloat(boyutCubugu.doubleValue.rounded())
+        guard yeni != d.hedef else { return }
+        // Kaydırma konumunu oransal koru
+        let kv = kaydirma.contentView
+        let eskiBoy = max(1, izgara.frame.height - kv.bounds.height)
+        let oran = kv.bounds.origin.y / eskiBoy
+        d.hedef = yeni
+        d.invalidateLayout()
+        izgara.layoutSubtreeIfNeeded()
+        let yeniBoy = max(0, izgara.frame.height - kv.bounds.height)
+        kv.scroll(to: NSPoint(x: 0, y: min(yeniBoy, max(0, oran * yeniBoy))))
+        kaydirma.reflectScrolledClipView(kv)
+        gorunenleriYukselt()
     }
 
     func collectionView(_ cv: NSCollectionView, didSelectItemsAt ip: Set<IndexPath>) { altGuncelle() }

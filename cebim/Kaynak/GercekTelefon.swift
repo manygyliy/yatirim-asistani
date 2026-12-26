@@ -1,6 +1,7 @@
 // Cebim: kabloyla bağlı iPhone'a ImageCaptureCore ile erişim. Powered by Feridun Akgüngör
 import Cocoa
 import ImageCaptureCore
+import ImageIO
 
 final class GercekTelefon: NSObject, TelefonKaynagi, ICDeviceBrowserDelegate, ICCameraDeviceDelegate {
     weak var delegate: TelefonKaynagiDelegate?
@@ -87,6 +88,23 @@ final class GercekTelefon: NSObject, TelefonKaynagi, ICDeviceBrowserDelegate, IC
     func kucukResimIste(_ oge: Oge, _ bitti: @escaping (NSImage?) -> Void) {
         guard let f = oge.kaynak as? ICCameraFile else { return bitti(nil) }
         f.requestThumbnailData(options: nil) { [weak self] veri, _ in
+            let resim = veri.flatMap { NSImage(data: $0) }
+            self?.ana { bitti(resim) }
+        }
+    }
+
+    /// ImageCaptureCore'a istenen boyutu söyle (ICImageSourceThumbnailMaxPixelSize). Sabiti çalışırken bul: Swift adı SDK'ya göre değişiyor.
+    private static let boyutSecenegi: ICCameraItemThumbnailOption = {
+        if let p = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "ICImageSourceThumbnailMaxPixelSize") {
+            let s = p.assumingMemoryBound(to: NSString?.self).pointee
+            if let s = s { return ICCameraItemThumbnailOption(rawValue: s as String) }
+        }
+        return ICCameraItemThumbnailOption(rawValue: kCGImageSourceThumbnailMaxPixelSize as String)
+    }()
+
+    func onizlemeIste(_ oge: Oge, piksel: Int, _ bitti: @escaping (NSImage?) -> Void) {
+        guard let f = oge.kaynak as? ICCameraFile else { return bitti(nil) }
+        f.requestThumbnailData(options: [GercekTelefon.boyutSecenegi: NSNumber(value: piksel)]) { [weak self] veri, _ in
             let resim = veri.flatMap { NSImage(data: $0) }
             self?.ana { bitti(resim) }
         }
