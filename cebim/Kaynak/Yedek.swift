@@ -185,6 +185,16 @@ enum YedekSecimi: String, CaseIterable {
         default: return aktarim?.ad ?? rawValue
         }
     }
+    var kisaBilgi: String {
+        switch self {
+        case .whatsapp: return "Fotoğraflarıyla"
+        case .mesajlar: return "Ekleriyle"
+        case .rehber: return "Kartvizit"
+        case .sesli: return "Ses dosyası"
+        case .arama: return "Excel"
+        default: return ""
+        }
+    }
     var simgeler: [String] {
         switch self {
         case .fotograflar: return ["photo"]
@@ -338,10 +348,10 @@ final class YedekPaneli: SayfaPaneli {
                 g.bilgiAyarla(l.isEmpty ? "Telefonda yok" : "\(Bicim.sayi(l.count))  ·  \(Boyut.yaz(l.reduce(0) { $0 + $1.boyut }))")
                 g.acik = !l.isEmpty
             case .arama:
-                g.bilgiAyarla(!a ? "Bu Mac'te alınamıyor" : sa ? "Excel" : "Önce yedeğe şifre koy")
+                g.bilgiAyarla(!a ? "Bu Mac'te alınamıyor" : sa ? s.kisaBilgi : "Önce yedeğe şifre koy")
                 g.acik = a && sa
             default:
-                g.bilgiAyarla(!a ? "Bu Mac'te alınamıyor" : [.whatsapp: "Fotoğraflarıyla", .mesajlar: "Ekleriyle", .rehber: "Kartvizit", .sesli: "Ses dosyası"][s] ?? "")
+                g.bilgiAyarla(a ? s.kisaBilgi : "Bu Mac'te alınamıyor")
                 g.acik = a
             }
         }
