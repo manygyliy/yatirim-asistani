@@ -7,7 +7,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: mac-cebim
+  group: cebim
   cancel-in-progress: true
 jobs:
   derle:

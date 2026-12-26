@@ -1,70 +1,89 @@
-# Cebim ikonu: mor-lacivert zemin üstünde beyaz iPhone çerçevesi, ekranında fotoğraf simgesi (dağlar + güneş).
-# Telefon tam ortada; ölçüler mürekkep (piksel) sınırlarına göre kontrol edilir.
+# Cebim logosu ve ikonu: turkuaz zeminde, içinde zıt yönlü iki ok boşluğu olan beyaz kalkan (Feridun'un logosu, vektör çizim).
 #   python3 ikon_yap.py yuvarlak.png        -> eski macOS: kenar boşluklu, yuvarlak köşeli, gölgeli
 #   python3 ikon_yap.py tam.png --tam       -> macOS 26 (Icon Composer): kenara kadar dolu kare
-import sys
-from PIL import Image, ImageDraw, ImageFilter
+#   python3 ikon_yap.py logo.svg            -> vektör (kare zemin + beyaz işaret)
+# Ölçüler Feridun'un gönderdiği 1254x1254 görselin koordinatlarında.
+import math, sys
 
-S = 1024
-out = sys.argv[1]
-tam = "--tam" in sys.argv
-W = (255, 255, 255, 255)
-Q = 4
+K = 1254
+ZEMIN = (1, 134, 120)
+SOL, SAG, UST, DIP = 303.7, 950.4, 265.4, 998.6      # DIP: yuvarlanmadan önceki sivri uç
+ORTA, EGIM = (SOL + SAG) / 2, 0.6
+YON = 133.5                                          # okların orta çizgiden uzaklığı
 
-def telefon():
-    Wf, Hf, t, R = 330 * Q, 600 * Q, 32 * Q, 78 * Q
-    im = Image.new("RGBA", (Wf, Hf), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    d.rounded_rectangle((0, 0, Wf - 1, Hf - 1), R, outline=W, width=t)
-    # Dinamik ada
-    pw, ph = 96 * Q, 26 * Q
-    d.rounded_rectangle(((Wf - pw) / 2, t + 22 * Q, (Wf + pw) / 2, t + 22 * Q + ph), ph / 2, fill=W)
-    # Ekrandaki fotoğraf simgesi: ekran alanının ortasında
-    ix0, iy0, ix1, iy1 = t, t, Wf - t, Hf - t
-    gw, gh = 206 * Q, 164 * Q
-    cx, cy = (ix0 + ix1) / 2, (iy0 + iy1) / 2 + 14 * Q
-    gx0, gy0 = cx - gw / 2, cy - gh / 2
-    g = Image.new("RGBA", (int(gw), int(gh)), (0, 0, 0, 0)); gd = ImageDraw.Draw(g)
-    X = lambda f: f * gw
-    Y = lambda f: f * gh
-    gd.polygon([(X(0), Y(1)), (X(0), Y(0.78)), (X(0.36), Y(0.30)), (X(0.62), Y(0.66)), (X(0.78), Y(0.48)), (X(1), Y(0.76)), (X(1), Y(1))], fill=W)
-    r = 0.15 * gh
-    gd.ellipse((X(0.80) - r, Y(0.18) - r, X(0.80) + r, Y(0.18) + r), fill=W)
-    m = Image.new("L", g.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, gw - 1, gh - 1), 22 * Q, fill=255)
-    g2 = Image.new("RGBA", g.size, (0, 0, 0, 0)); g2.paste(g, (0, 0), m)
-    im.alpha_composite(g2, (int(gx0), int(gy0)))
-    return im
+def ok(eksen, govde, taban, uc, egim, r_uc, r_yan):
+    """Okun köşeleri: gövde solu, baş solu, uç, baş sağı, gövde sağı (uç: yuvarlanmadan önce)"""
+    yarim = abs(uc - taban) / egim
+    return [((eksen - govde / 2, taban), 0), ((eksen - yarim, taban), r_yan), ((eksen, uc), r_uc),
+            ((eksen + yarim, taban), r_yan), ((eksen + govde / 2, taban), 0)]
 
-if tam:
-    ax0, ay0, ax1, ay1 = 0, 0, S, S
-else:
-    ax0, ay0, ax1, ay1 = 100, 100, 924, 924
-A = ax1 - ax0
+def koseler():
+    alt = lambda x: DIP - EGIM * abs(x - ORTA)
+    yukari = ok(ORTA - YON, 122, 568.3, 397.4, 0.99, 32.7, 23.5)
+    asagi = ok(ORTA + YON, 118, 620.2, 804.3, 1.042, 32.6, 25)
+    k = [((SOL, UST), 122), ((asagi[0][0][0], UST), 0)] + asagi + [((asagi[-1][0][0], UST), 0)]
+    k += [((SAG, UST), 122), ((SAG, alt(SAG)), 90), ((ORTA, DIP), 50)]
+    a, b = yukari[-1][0][0], yukari[0][0][0]
+    k += [((a, alt(a)), 0)] + yukari[::-1] + [((b, alt(b)), 0), ((SOL, alt(SOL)), 90)]
+    return k
 
-ham = telefon()
-k = (A * 0.64) / ham.height
-p = ham.resize((round(ham.width * k / 2) * 2, round(ham.height * k / 2) * 2), Image.LANCZOS)
+def parcalar():
+    """Her köşe için (giriş, çıkış, yarıçap, yön, merkez); keskin köşede giriş = çıkış"""
+    ks = koseler(); n = len(ks); son = []
+    for i, (p, r) in enumerate(ks):
+        if r == 0: son.append((p, p, 0, 0, None)); continue
+        o, s = ks[i - 1][0], ks[(i + 1) % n][0]
+        def birim(q):
+            d = math.hypot(q[0] - p[0], q[1] - p[1]); return ((q[0] - p[0]) / d, (q[1] - p[1]) / d)
+        u, v = birim(o), birim(s)
+        yarim = math.acos(u[0] * v[0] + u[1] * v[1]) / 2
+        t = r / math.tan(yarim); h = r / math.sin(yarim)
+        w = (u[0] + v[0], u[1] + v[1]); wl = math.hypot(*w)
+        son.append(((p[0] + u[0] * t, p[1] + u[1] * t), (p[0] + v[0] * t, p[1] + v[1] * t), r,
+                    1 if u[0] * v[1] - u[1] * v[0] < 0 else 0, (p[0] + w[0] / wl * h, p[1] + w[1] / wl * h)))
+    return son
 
-img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-if not tam:
-    sh = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    ImageDraw.Draw(sh).rounded_rectangle((ax0, ay0 + 14, ax1, ay1 + 14), 185, fill=(0, 0, 0, 110))
-    img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(18)))
-grad = Image.new("RGBA", (S, S)); gd = ImageDraw.Draw(grad)
-top, bot = (167, 112, 255), (67, 56, 202)
-for y in range(S):
-    t = min(max((y - ay0) / A, 0), 1)
-    gd.line([(0, y), (S, y)], fill=tuple(int(top[i] + (bot[i] - top[i]) * t) for i in range(3)) + (255,))
-if tam:
-    img = grad
-else:
-    m = Image.new("L", (S, S), 0); ImageDraw.Draw(m).rounded_rectangle((ax0, ay0, ax1, ay1), 185, fill=255)
-    img.paste(grad, (0, 0), m)
+def yol():
+    f = lambda q: f"{q[0]:.2f} {q[1]:.2f}"
+    s = ""
+    for i, (a, b, r, yon, _) in enumerate(parcalar()):
+        s += ("M" if i == 0 else "L") + f(a)
+        if r: s += f"A{r} {r} 0 0 {yon} {f(b)}"
+    return s + "Z"
 
-katman = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-katman.alpha_composite(p, ((S - p.width) // 2, (S - p.height) // 2))
-img.alpha_composite(katman)
-(img.convert("RGB") if tam else img).save(out)
+def cokgen():
+    n = []
+    for a, b, r, yon, m in parcalar():
+        n.append(a)
+        if not r: continue
+        t0, t1 = math.atan2(a[1] - m[1], a[0] - m[0]), math.atan2(b[1] - m[1], b[0] - m[0])
+        d = (t1 - t0 + math.pi) % (2 * math.pi) - math.pi
+        n += [(m[0] + r * math.cos(t0 + d * i / 48), m[1] + r * math.sin(t0 + d * i / 48)) for i in range(1, 49)]
+    return n
 
-if "--olc" in sys.argv:
-    bb = katman.getchannel("A").point(lambda a: 255 if a >= 128 else 0).getbbox()
-    print(f"telefon: sol {bb[0]-ax0} sağ {ax1-bb[2]} üst {bb[1]-ay0} alt {ay1-bb[3]}")
+def ciz(S=1024, tam=False, Q=8):
+    from PIL import Image, ImageDraw, ImageFilter
+    oran = S / 1024
+    x0, boy = (0, S) if tam else (100 * oran, 824 * oran)
+    def maske(cizim):
+        m = Image.new("L", (S * Q, S * Q), 0); cizim(ImageDraw.Draw(m)); return m.resize((S, S), Image.BOX)
+    img = Image.new("RGBA", (S, S), ZEMIN + (255,) if tam else (0, 0, 0, 0))
+    if not tam:
+        kare = lambda dy: maske(lambda d: d.rounded_rectangle([v * Q for v in (x0, x0 + dy, x0 + boy, x0 + boy + dy)], 185 * oran * Q, fill=255))
+        golge = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+        golge.putalpha(kare(14 * oran).point(lambda a: a * 110 // 255))
+        img.alpha_composite(golge.filter(ImageFilter.GaussianBlur(18 * oran)))
+        z = Image.new("RGBA", (S, S), ZEMIN + (0,)); z.putalpha(kare(0)); img.alpha_composite(z)
+    k = boy / K
+    b = Image.new("RGBA", (S, S), (255, 255, 255, 0))
+    b.putalpha(maske(lambda d: d.polygon([((x0 + x * k) * Q, (x0 + y * k) * Q) for x, y in cokgen()], fill=255)))
+    img.alpha_composite(b)
+    return img.convert("RGB") if tam else img
+
+if __name__ == "__main__":
+    out = sys.argv[1]
+    if out.endswith(".svg"):
+        renk = "#%02x%02x%02x" % ZEMIN
+        open(out, "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {K} {K}"><rect width="{K}" height="{K}" fill="{renk}"/><path fill="#fff" d="{yol()}"/></svg>\n')
+    else:
+        ciz(tam="--tam" in sys.argv).save(out)

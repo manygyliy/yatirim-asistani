@@ -54,8 +54,8 @@ final class DurumKatmani: NSView {
         layer?.backgroundColor = opak ? NSColor.windowBackgroundColor.cgColor : NSColor.clear.cgColor
         daire.layer?.backgroundColor = NSColor.quaternaryLabelColor.withAlphaComponent(0.08).cgColor
     }
-    // Arkadaki ızgaraya tıklanmasın
-    override func hitTest(_ p: NSPoint) -> NSView? { isHidden ? nil : (super.hitTest(p) ?? self) }
+    // Arkadaki ızgaraya tıklanmasın; katmanın dışındaki (üst çubuktaki sekmeler gibi) tıklamalara karışma
+    override func hitTest(_ p: NSPoint) -> NSView? { isHidden || !frame.contains(p) ? nil : (super.hitTest(p) ?? self) }
 
     func goster(_ simgeAdi: [String], _ b: String, _ a: String, _ i: Ilerleme) {
         simge.image = simgeAdi.lazy.compactMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }.first
