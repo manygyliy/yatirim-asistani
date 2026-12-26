@@ -95,8 +95,10 @@ extension AnaPencere {
             return
         }
         // JPG, telefondaki HEIC'ten yaklaşık iki kat büyük olur
-        let medya = kaynak.ogeler.reduce(Int64(0)) { t, o in
-            o.tur == .foto ? t + (secim.contains(.fotograflar) ? o.boyut * 2 : 0) : t + (secim.contains(.videolar) ? o.boyut : 0)
+        var medya: Int64 = 0
+        for o in kaynak.ogeler {
+            if o.tur == .foto, secim.contains(.fotograflar) { medya += o.boyut * 2 }
+            if o.tur == .video, secim.contains(.videolar) { medya += o.boyut }
         }
         yerKontrol(tamYedek: yedekten, medya: medya) { [weak self] mevcut in
             guard let self = self else { return }
@@ -162,9 +164,10 @@ extension AnaPencere {
                         let ad = YedekSecimi(rawValue: t.rawValue)?.ad ?? t.ad
                         DispatchQueue.main.async { bekle.ayarla(nil, "\(ad) çıkarılıyor…") }
                         do {
-                            iyi.append("\(ad): " + (try Aktarici.calistir(t, o, hedef: sonHedef.appendingPathComponent(ad), ilerleme: { p in
+                            let m = try Aktarici.calistir(t, o, hedef: sonHedef.appendingPathComponent(ad), ilerleme: { p in
                                 DispatchQueue.main.async { bekle.ayarla(p * 100, "\(ad) çıkarılıyor… %\(Int(p * 100))") }
-                            })))
+                            })
+                            iyi.append("\(ad): \(m)")
                         } catch { kotu.append("\(ad): \(error.localizedDescription)") }
                     }
                 } catch YedekHata.sifreYanlis { sifreYanlis = true } catch { kotu = aktarimlar.map { "\($0.ad): \(error.localizedDescription)" } }
@@ -187,9 +190,10 @@ extension AnaPencere {
 
         // 2. Fotoğraf ve videoları doğrudan telefondan al
         func medyaAl(sonra: @escaping () -> Void) {
-            let liste: [(oge: Oge, hedef: URL)] = kaynak.ogeler.compactMap { o in
+            var liste: [(oge: Oge, hedef: URL)] = []
+            for o in kaynak.ogeler {
                 let s: YedekSecimi = o.tur == .foto ? .fotograflar : .videolar
-                return medyaTurleri.contains(s) ? (o, sonHedef.appendingPathComponent(s.ad)) : nil
+                if medyaTurleri.contains(s) { liste.append((oge: o, hedef: sonHedef.appendingPathComponent(s.ad))) }
             }
             guard !liste.isEmpty, !bayrak.dur else { sonra(); return }
             MedyaAlici(kaynak, liste, bayrak: bayrak, ilerle: { p, m in bekle.ayarla(p * 100, m) }) { alinan, hatalar in
