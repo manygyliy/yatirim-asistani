@@ -13,6 +13,7 @@ while [ $# -gt 0 ]; do
 done
 case "$islem" in
   yedek)
+    [ "${CEBIM_SAHTE_BOSA:-}" = 1 ] && { echo "Device Agent refused to backup"; exit 0; }
     echo "Backing up $hedef"; sleep 2; echo "Backup step 1"; sleep 1
     if [ -f "$CEBIM_YEDEK_KLASOR/.sifre" ]; then "$CEBIM_BIN" --test yedekyap "$CEBIM_YEDEK_KLASOR" "$hedef" "$(cat "$CEBIM_YEDEK_KLASOR/.sifre")"
     else "$CEBIM_BIN" --test yedekyap "$CEBIM_YEDEK_KLASOR" "$hedef"; fi
