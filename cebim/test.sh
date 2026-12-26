@@ -275,10 +275,11 @@ kontrol "hiçbirinde eksik kalmadı, telefondan bir şey silinmedi" "[ \$(grep -
 kontrol "şifre günlüğe yazılmadı" "! grep -q deneme123 '$LOG'"
 # Mac'te yer az, telefonda olmayan uygulama
 baslat CEBIM_DEMO="$ORN" CEBIM_YEDEK_KLASOR="$YK4" CEBIM_YEDEK_ARACI="$PWD/araclar/sahte_yedek.sh" CEBIM_BIN="$BIN" CEBIM_SAHTE_IZ="$IZ" CEBIM_MASAUSTU="$MS" \
-  CEBIM_TEST_BOS=5000000000 CEBIM_TEST_SIFRE=yanlis CEBIM_TEST="bolum:yedek;yedekle;cik"
+  CEBIM_TEST_BOS=1000000000 CEBIM_SAHTE_BOSA=1 CEBIM_TEST_SIFRE=yanlis CEBIM_TEST="bolum:yedek;yedekle;cik"
 bekle "soru:Mac'te yer yetmeyebilir" 300 && sleep 0.7 && cek "yer-yetmez"
 bekle "adim:cik" 300; bitir
 kontrol "Mac'te yer yetmeyecekse önce söylüyor" "grep -q \"soru:Mac'te yer yetmeyebilir\" '$LOG'"
+kontrol "araç yeni yedek almadıysa tamamlandı demiyor" "grep -q 'bilgi:Yedek tamamlanamadı' '$LOG'"
 
 [ "${1:-}" = yedek ] && exit $HATA
 

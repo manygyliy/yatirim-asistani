@@ -73,7 +73,10 @@ extension AnaPencere {
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 self.yedekPaneli.ilerlemeGoster(nil)
-                let gerek = (tamYedek ? max(0, dolu - mevcut) : 0) + medya
+                // Bitmiş yedek varsa yalnız değişenler yazılır; ne kadar değiştiği önceden bilinmez, dörtte biri kadar say
+                var tam = tamYedek ? max(0, dolu - mevcut) : 0
+                if tamYedek, let k = klasor, Yedekler.oku(k)?.tamam == true { tam = min(tam, max(5_000_000_000, mevcut / 4)) }
+                let gerek = tam + medya
                 self.test?.log("yer:gerek=\(gerek) bos=\(bos)")
                 if bos >= gerek { devam(mevcut); return }
                 self.soru("Mac'te yer yetmeyebilir.", "Yedek \(Boyut.yaz(gerek)) kadar yer isteyebilir, Mac'te \(Boyut.yaz(bos)) boş. Önce Mac'te yer açman daha iyi olur.",
@@ -90,6 +93,7 @@ extension AnaPencere {
         let dolu = max(0, (sonOzet?.toplamBayt ?? 0) - (sonOzet?.bosBayt ?? 0))
         let klasor = Yedekler.kok.appendingPathComponent(k)
         let erisim = Yedekler.erisimVar()
+        let onceki = Yedekler.oku(klasor)?.tarih
         var boyut = mevcut, olculuyor = false
         test?.log("yedek-basladi")
         ilerle("Yedek başlıyor… Telefonda şifre sorarsa gir.", nil)
@@ -121,6 +125,11 @@ extension AnaPencere {
             }
             // Araç "bitti" dese de yedek yarım kaldıysa iyi sayma
             if erisim, Yedekler.oku(klasor)?.tamam != true { bitti("Yedek yarım kaldı. Telefonun kilidini açık tutup yeniden dene."); return }
+            // Klasördeki hâlâ eski yedekse yenisi alınmamış demektir
+            let yazildi = (try? FileManager.default.attributesOfItem(atPath: klasor.appendingPathComponent("Status.plist").path)[.modificationDate]) as? Date
+            if erisim, let o = onceki, Yedekler.oku(klasor)?.tarih == o, let y = yazildi, y < bas {
+                bitti("Yeni yedek alınamadı, eskisi duruyor. Telefonun kilidini açık tutup yeniden dene."); return
+            }
             bitti(nil)
         }
     }
