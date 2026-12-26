@@ -1,13 +1,13 @@
 name: Cebim (Mac uygulaması)
 on:
   push:
-    branches: [claude/project-thread-vnafoa]
+    branches: [claude/project-thread-vnafoa, claude/cebim-secerek-yedek]
     paths: ["cebim/Kaynak/**", "cebim/*.sh", "cebim/araclar/**", ".github/workflows/mac-cebim.yml"]
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: cebim
+  group: cebim-${{ github.ref_name }}
   cancel-in-progress: true
 jobs:
   derle:

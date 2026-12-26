@@ -150,7 +150,12 @@ enum SahteYedek {
         }
         sql(manifest, "CREATE TABLE Files (fileID TEXT PRIMARY KEY, domain TEXT, relativePath TEXT, flags INTEGER, file BLOB);\n" + satirlar)
 
-        var mplist: [String: Any] = ["IsEncrypted": sifre != nil, "Version": "10.0"]
+        // Apple'ın aracı (AppleMobileBackup) Info.plist yazmaz; onu Finder yazar. Sahte yedek de öyle: telefon bilgisi Manifest.plist'te.
+        let env = ProcessInfo.processInfo.environment
+        let simdi = Date()
+        var mplist: [String: Any] = ["IsEncrypted": sifre != nil, "Version": "10.0", "Date": simdi, "WasPasscodeSet": true, "Applications": [String: Any](),
+                                     "Lockdown": ["DeviceName": "Feridun'un iPhone'u", "ProductType": "iPhone16,1", "ProductVersion": "26.2",
+                                                  "BuildVersion": "23C55", "UniqueDeviceID": kimlik]]
         if sifre != nil {
             let anahtar = Sifre.rastgele(32)
             var sinif = Int32(4).littleEndian
@@ -161,9 +166,13 @@ enum SahteYedek {
             try fm.copyItem(at: manifest, to: k.appendingPathComponent("Manifest.db"))
         }
         (mplist as NSDictionary).write(to: k.appendingPathComponent("Manifest.plist"), atomically: true)
-        let info: [String: Any] = ["Device Name": "Feridun'un iPhone'u", "Display Name": "Feridun'un iPhone'u", "Target Identifier": kimlik,
-                                   "Unique Identifier": kimlik, "Last Backup Date": Date(), "Product Version": "26.2", "Product Type": "iPhone16,1"]
-        (info as NSDictionary).write(to: k.appendingPathComponent("Info.plist"), atomically: true)
-        (["BackupState": "new", "IsFullBackup": true, "Version": "3.3"] as NSDictionary).write(to: k.appendingPathComponent("Status.plist"), atomically: true)
+        if env["CEBIM_SAHTE_INFO"] == "1" {   // Finder'ın aldığı yedek
+            let info: [String: Any] = ["Device Name": "Feridun'un iPhone'u", "Display Name": "Feridun'un iPhone'u", "Target Identifier": kimlik,
+                                       "Unique Identifier": kimlik, "Last Backup Date": simdi, "Product Version": "26.2", "Product Type": "iPhone16,1"]
+            (info as NSDictionary).write(to: k.appendingPathComponent("Info.plist"), atomically: true)
+        }
+        // CEBIM_SAHTE_DURUM=uploading: yarım kalmış yedek
+        (["BackupState": "new", "IsFullBackup": true, "Version": "3.3", "Date": simdi, "UUID": UUID().uuidString,
+          "SnapshotState": env["CEBIM_SAHTE_DURUM"] ?? "finished"] as NSDictionary).write(to: k.appendingPathComponent("Status.plist"), atomically: true)
     }
 }
