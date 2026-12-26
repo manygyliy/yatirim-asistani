@@ -232,20 +232,43 @@ enum KomutSatiri {
                 print(m); return 0
             } catch { print("HATA: \(error.localizedDescription)"); return 1 }
         case "yerhiz":
-            // Çok fotoğraflı telefonda gruplama süresi: yerhiz <adet>
+            // Çok fotoğraflı telefonda gruplama süresi ve doğruluğu: yerhiz <adet>
             let n = a.count > 1 ? Int(a[1]) ?? 10000 : 10000
             var t: UInt64 = 42
             func r() -> UInt64 { t = t &* 6364136223846793005 &+ 1442695040888963407; return t ^ (t >> 33) }
-            let liste: [Oge] = (0..<n).map { i in
-                let o = Oge(ad: "IMG_\(i).HEIC", tarih: Date(timeIntervalSince1970: 1_700_000_000 + Double(i) * 1800), boyut: Int64(2_000_000 + i),
-                            genislik: 4032, yukseklik: 3024, tur: .foto, sure: 0, kaynak: NSObject())
-                o.iz = r(); o.renk = UInt32(r() & 0xffffff); o.netlik = 100; o.incelendi = true
-                return o
+            func uret(_ n: Int) -> [Oge] {
+                var liste: [Oge] = []
+                for i in 0..<n {
+                    // Onda biri öncekine yakın kopya; kimi 0-3 sn arayla, kimi tarihsiz
+                    let once: Oge? = i % 10 == 9 ? liste[i - 1 - Int(r() % 3)] : nil
+                    let tarih: Date? = r() % 50 == 0 ? nil : (once?.tarih ?? Date(timeIntervalSince1970: 1_700_000_000 + Double(i) * 1800)).addingTimeInterval(once == nil ? 0 : Double(r() % 4))
+                    let o = Oge(ad: "IMG_\(i).HEIC", tarih: tarih, boyut: Int64(2_000_000 + i), genislik: 4032, yukseklik: 3024, tur: .foto, sure: 0, kaynak: NSObject())
+                    let bit: UInt64 = 1 << (r() % 64)
+                    o.iz = once.map { $0.iz! ^ bit } ?? r(); o.renk = once?.renk ?? UInt32(r() & 0xffffff); o.netlik = 100; o.incelendi = true
+                    liste.append(o)
+                }
+                return liste
             }
+            func adlar(_ g: [[Oge]]) -> Set<Set<String>> { Set(g.map { Set($0.map { $0.ad }) }) }
+            // Küçük listede, hepsini hepsiyle karşılaştıran yalın hesapla aynı sonuç mu
+            let az = uret(1500)
+            var etiket = Array(az.indices)
+            for i in az.indices { for j in (i + 1)..<az.count {
+                let x = az[i], y = az[j]
+                let an = x.tarih == nil || y.tarih == nil || abs(x.tarih!.timeIntervalSince(y.tarih!)) <= 1
+                if an && Gorsel.fark(x.iz!, y.iz!) <= Gorsel.kopyaFarki && Gorsel.renkFarki(x.renk, y.renk) <= 14 {
+                    let eski = etiket[j], yeni = etiket[i]
+                    for k in etiket.indices where etiket[k] == eski { etiket[k] = yeni }
+                }
+            } }
+            let yalin = Dictionary(grouping: az.indices, by: { etiket[$0] }).values.filter { $0.count > 1 }.map { $0.map { az[$0] } }
+            let ayni = adlar(yalin) == adlar(YerAnalizi.kopyalar(az).map { $0.ogeler })
+            let cok = uret(n)
             let b = Date()
-            let g = YerAnalizi.kopyalar(liste)
-            print(String(format: "adet=%d grup=%d saniye=%.2f", n, g.count, Date().timeIntervalSince(b)))
-            return 0
+            let g = YerAnalizi.kopyalar(cok)
+            let s = Date().timeIntervalSince(b)
+            print(String(format: "ayni=%@ kucuk=%d adet=%d grup=%d saniye=%.2f", ayni ? "evet" : "hayir", yalin.count, n, g.count, s))
+            return ayni && yalin.count > 20 && s < 1.5 ? 0 : 1
         case "pildetay":
             // Yeni iOS: değerler IOPMPowerSource ve BatteryData'ya dağılmış, MaxCapacity yüzde
             let io: [String: Any] = ["CycleCount": 233, "MaxCapacity": 100, "Temperature": 3050, "AppleRawMaxCapacity": 3301,

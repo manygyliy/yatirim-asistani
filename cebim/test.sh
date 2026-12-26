@@ -63,7 +63,8 @@ bitir() { for i in $(seq 1 50); do kill -0 $PID 2>/dev/null || return 0; sleep 0
 # "test.sh sekme" yalnız bu bölümü çalıştırır (CI'da diğer testlerle yan yana)
 if [ "${1:-}" = sekme ]; then
 echo "--- Yer aç: silmeden sonra diğer sekmeler (gerçek fare tıklamasıyla)"
-echo "  $("$BIN" --test yerhiz 5000)  $("$BIN" --test yerhiz 20000)"
+H=$("$BIN" --test yerhiz 20000); HS=$?; echo "  $H"
+kontrol "20.000 fotoğrafta kopya araması pencereyi dondurmuyor, sonuç aynı" "[ $HS = 0 ]"
 # Her sekmeyle başlayıp hepsini boşalt: seç, sil, sıradaki sekmeye tıkla. Kopya ve benzerde seçim hazır gelir.
 sekme() { case $1 in video|bulanik) echo "tikla:$1;tikla:hepsi;tikla:sil";; *) echo "tikla:$1;tikla:sil";; esac; }
 yersira() { # ad, sıra...

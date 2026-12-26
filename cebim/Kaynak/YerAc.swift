@@ -103,11 +103,27 @@ enum YerAnalizi {
         // Fotoğraflar: aynı ölçü ve neredeyse aynı iz
         let fotolar = ogeler.filter { $0.tur == .foto && $0.iz != nil }
         for (_, kova) in Dictionary(grouping: fotolar, by: boyutAnahtari) where kova.count > 1 {
-            gruplar += birlestir(kova) { a, b in
-                // Aynı kare: iz ve renk neredeyse aynı, çekim anı aynı (ya da biri tarihsiz). Arka arkaya çekilenler Benzerler'e gider.
-                let ayniAn = a.tarih == nil || b.tarih == nil || abs(a.tarih!.timeIntervalSince(b.tarih!)) <= 1
-                return ayniAn && Gorsel.fark(a.iz!, b.iz!) <= Gorsel.kopyaFarki && Gorsel.renkFarki(a.renk, b.renk) <= 14
+            // Aynı kare: iz ve renk neredeyse aynı, çekim anı aynı (ya da biri tarihsiz). Arka arkaya çekilenler Benzerler'e gider.
+            // Yalnız çekim anı tutanlar karşılaştırılır: hepsini hepsiyle karşılaştırmak çok fotoğrafta pencereyi donduruyordu.
+            func ayni(_ a: Oge, _ b: Oge) -> Bool {
+                Gorsel.fark(a.iz!, b.iz!) <= Gorsel.kopyaFarki && Gorsel.renkFarki(a.renk, b.renk) <= 14
             }
+            let tarihli = kova.filter { $0.tarih != nil }.sorted { $0.tarih! < $1.tarih! }
+            let tarihsiz = kova.filter { $0.tarih == nil }
+            let anlar = tarihli.map { $0.tarih!.timeIntervalSinceReferenceDate }
+            var ciftler: [(Oge, Oge)] = []
+            for i in tarihli.indices {
+                var j = i + 1
+                while j < tarihli.count && anlar[j] - anlar[i] <= 1 {
+                    if ayni(tarihli[i], tarihli[j]) { ciftler.append((tarihli[i], tarihli[j])) }
+                    j += 1
+                }
+            }
+            for (i, a) in tarihsiz.enumerated() {
+                for b in tarihli where ayni(a, b) { ciftler.append((a, b)) }
+                for b in tarihsiz[(i + 1)...] where ayni(a, b) { ciftler.append((a, b)) }
+            }
+            gruplar += birlestir(kova, ciftler: ciftler)
         }
         // Videolar: aynı süre, ölçü ve boyut
         let videolar = ogeler.filter { $0.tur == .video && $0.boyut > 0 }
@@ -153,12 +169,6 @@ enum YerAnalizi {
     }
 
     // Birleşim-bul ile gruplama
-    private static func birlestir(_ ogeler: [Oge], _ ayni: (Oge, Oge) -> Bool) -> [[Oge]] {
-        var ciftler: [(Oge, Oge)] = []
-        for i in ogeler.indices { for j in (i + 1)..<ogeler.count where ayni(ogeler[i], ogeler[j]) { ciftler.append((ogeler[i], ogeler[j])) } }
-        return birlestir(ogeler, ciftler: ciftler)
-    }
-
     private static func birlestir(_ ogeler: [Oge], ciftler: [(Oge, Oge)]) -> [[Oge]] {
         var sira: [ObjectIdentifier: Int] = [:]
         for (i, o) in ogeler.enumerated() { sira[ObjectIdentifier(o)] = i }
