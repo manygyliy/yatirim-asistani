@@ -462,7 +462,7 @@ private struct DockItem: View {
                     .overlay(alignment: .topTrailing) {
                         if adding { Image(systemName: "plus.circle.fill").font(.system(size: 11)).foregroundStyle(Palette.rose).offset(x: 10, y: -5) }
                     }
-                Text(tab.name).font(.system(size: 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.75)
+                Text(tab.name).font(.system(size: 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.6)
             }
             .padding(.horizontal, 2)
             .frame(maxWidth: .infinity)

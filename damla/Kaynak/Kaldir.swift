@@ -337,7 +337,7 @@ final class UninstallStore: ObservableObject {
         busy = false
         if !outcome.moved.isEmpty { remember(outcome.moved, title: target.name) }
         if outcome.failed.isEmpty {
-            notice = "\(target.name): \(outcome.moved.count) öğe Çöp'e taşındı, \(memoryText(bytes))"
+            notice = "\(target.name): \(outcome.moved.count) öğe Çöp'e taşındı, \(fileSizeText(bytes))"
             screen = .list
             self.target = nil
             leftovers = []
@@ -693,7 +693,7 @@ struct UninstallTab: View {
     }
 
     private func subtitle(_ target: AppTarget) -> String {
-        if store.appGone { return "Çöp'e atıldı, kalanlar bulundu" }
+        if store.appGone { return "Çöp'te, kalanları burada" }
         if let widget = store.widgetName, widget != target.name { return "\(target.name) içinde" }
         return [target.version.map { "Sürüm \($0)" }, target.bundleID].compactMap { $0 }.first ?? target.url.path
     }
@@ -712,7 +712,7 @@ struct UninstallTab: View {
     private var removeTitle: String {
         if store.busy { return "Taşınıyor" }
         if store.chosen.isEmpty { return "Çöp'e taşı" }
-        return "Çöp'e taşı, " + memoryText(store.chosenBytes)
+        return "Çöp'e taşı, " + fileSizeText(store.chosenBytes)
     }
 
     // MARK: Ayarlar
@@ -809,7 +809,7 @@ private struct UninstallRow: View {
                 }
                 Spacer(minLength: 4)
                 if locked { Image(systemName: "lock.fill").font(.system(size: 10)).foregroundStyle(Palette.muted) }
-                Text(size.map(memoryText) ?? " ").monospacedDigit().font(.system(size: 12)).foregroundStyle(Palette.muted)
+                Text(size.map(fileSizeText) ?? " ").monospacedDigit().font(.system(size: 12)).foregroundStyle(Palette.muted)
             }
             .padding(.horizontal, 10)
             .frame(height: item.host == nil ? 34 : 40)
@@ -847,7 +847,7 @@ private struct LeftoverRow: View {
                     Text(place).font(.system(size: 11)).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
                 }
                 Spacer(minLength: 4)
-                Text(memoryText(item.bytes)).monospacedDigit().font(.system(size: 12)).foregroundStyle(Palette.muted)
+                Text(fileSizeText(item.bytes)).monospacedDigit().font(.system(size: 12)).foregroundStyle(Palette.muted)
             }
             .padding(.horizontal, 8)
             .frame(height: 38)
@@ -857,4 +857,12 @@ private struct LeftoverRow: View {
         .help(item.writable ? item.url.path : "Yönetici izni gerekir: \(item.url.path)")
         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: chosen)
     }
+}
+
+/// Dosya boyutu, Finder gibi 1000 tabanlı; küçükler KB olarak.
+func fileSizeText(_ bytes: UInt64) -> String {
+    if bytes == 0 { return "0 KB" }
+    if bytes < 1_000_000 { return "\(max(1, Int((Double(bytes) / 1000).rounded()))) KB" }
+    if bytes < 1_000_000_000 { return "\(Int((Double(bytes) / 1_000_000).rounded())) MB" }
+    return diskText(Int64(bytes))
 }
