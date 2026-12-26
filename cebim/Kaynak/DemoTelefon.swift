@@ -122,7 +122,9 @@ final class DemoTelefon: TelefonKaynagi {
 
     func sil(_ secilen: [Oge], _ bitti: @escaping ([Oge], String?) -> Void) {
         var silinen: [Oge] = []
-        for o in secilen where (try? FileManager.default.removeItem(at: o.kaynak as! URL)) != nil { silinen.append(o) }
+        // Testte telefonun silmeyi reddettiği dosyalar
+        let silinemez = Set((ProcessInfo.processInfo.environment["CEBIM_DEMO_SILINEMEZ"] ?? "").split(separator: ",").map(String.init))
+        for o in secilen where !silinemez.contains(o.ad) && (try? FileManager.default.removeItem(at: o.kaynak as! URL)) != nil { silinen.append(o) }
         let idler = Set(silinen.map { ObjectIdentifier($0) })
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             self.ogeler.removeAll { idler.contains(ObjectIdentifier($0)) }

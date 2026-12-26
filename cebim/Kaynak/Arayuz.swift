@@ -86,7 +86,7 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
     private let adEtiket = NSTextField(labelWithString: "")
     private let bilgiEtiket = NSTextField(labelWithString: "")
     let gorunumSecici = NSSegmentedControl(labels: ["Tümü", "Ekran Fotoğrafları"], trackingMode: .selectOne, target: nil, action: nil)
-    private let tumunuSecButon = NSButton(title: "Tümünü Seç", target: nil, action: nil)
+    let tumunuSecButon = NSButton(title: "Tümünü Seç", target: nil, action: nil)
     private let uyariSarici = NSView()
     private let uyariKutu = NSView()
     private let kaydirma = NSScrollView()

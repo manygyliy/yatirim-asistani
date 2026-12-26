@@ -33,7 +33,14 @@ final class TestSurucusu {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { self.sonraki() }
     }
 
+    private var vazgec = false
+
     func otomatikBas(_ a: NSAlert) {
+        if vazgec {
+            vazgec = false
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { self.log("vazgecildi"); a.buttons.last?.performClick(nil); self.sonra(1.0) }
+            return
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { a.buttons.first?.performClick(nil) }
     }
 
@@ -94,6 +101,26 @@ final class TestSurucusu {
         case "yedekle": ana.yedekleTiklandi()
         case "sifre": ana.sifreTiklandi()
         case "disaaktar": ana.aktarBaslat(AktarimTuru(rawValue: arg) ?? .rehber)
+        case "tikla":
+            // Gerçek fare tıklaması: örten bir katman varsa tıklama yutulur (yerTuruAyarla'yı doğrudan çağırmak bunu göstermez)
+            let turler: [String: YerTuru] = ["video": .videolar, "kopya": .kopyalar, "benzer": .benzerler, "bulanik": .bulanik]
+            if let t = turler[arg] {
+                tikla(ana.yerSecici, x: dilimOrtasi(ana.yerSecici, t.rawValue))
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                    self.log("tik:\(arg)=\(ana.yerTuru == t ? "acildi" : "ACILMADI") liste=\(ana.gosterilen.count) secili=\(ana.seciliOgeler.count)")
+                    self.bekleYer()
+                }
+            } else if arg == "hepsi" {
+                tikla(ana.tumunuSecButon)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.log("tik:hepsi secili=\(ana.seciliOgeler.count)"); self.adimBitti() }
+            } else if arg == "sil" || arg == "sil-vazgec" {
+                vazgec = arg == "sil-vazgec"
+                tikla(ana.silButon)
+                // Soru açıldıysa adımı bilgi penceresi (ya da vazgeçme) bitirir
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    if ana.pencere.attachedSheet == nil { self.vazgec = false; self.log("tik:sil=ACILMADI"); self.adimBitti() }
+                }
+            } else { log("bilinmeyen-adim:\(simdiki)"); sonra(0.1) }
         case "yer":
             ana.yerTuruAyarla(["video": .videolar, "kopya": .kopyalar, "benzer": .benzerler, "bulanik": .bulanik][arg] ?? .videolar)
             bekleYer()
@@ -105,6 +132,26 @@ final class TestSurucusu {
         case "cik": NSApp.terminate(nil)
         default: log("bilinmeyen-adim:\(simdiki)"); sonra(0.1)
         }
+    }
+
+    /// Görünümün ortasına (ya da verilen x'e) uygulamanın olay kuyruğundan tıklar
+    private func tikla(_ v: NSView, x: CGFloat? = nil) {
+        guard let w = v.window else { log("tik:pencere yok"); return }
+        w.makeKeyAndOrderFront(nil)
+        let p = v.convert(NSPoint(x: x ?? v.bounds.midX, y: v.bounds.midY), to: nil)
+        for tur in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            if let e = NSEvent.mouseEvent(with: tur, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                          windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: tur == .leftMouseDown ? 1 : 0) {
+                NSApp.postEvent(e, atStart: false)
+            }
+        }
+    }
+
+    /// Bölmeli düğmede bir dilimin ortası (dilimler yazı genişliğine göre)
+    private func dilimOrtasi(_ s: NSSegmentedControl, _ n: Int) -> CGFloat {
+        let yazi = (0..<s.segmentCount).map { ((s.label(forSegment: $0) ?? "") as NSString).size(withAttributes: [.font: s.font ?? .systemFont(ofSize: 13)]).width }
+        let pay = (s.bounds.width - yazi.reduce(0, +)) / CGFloat(s.segmentCount)
+        return yazi.prefix(n).reduce(0, +) + CGFloat(n) * pay + (yazi[n] + pay) / 2
     }
 
     private func bekleYer() {
@@ -184,6 +231,21 @@ enum KomutSatiri {
                 }
                 print(m); return 0
             } catch { print("HATA: \(error.localizedDescription)"); return 1 }
+        case "yerhiz":
+            // Çok fotoğraflı telefonda gruplama süresi: yerhiz <adet>
+            let n = a.count > 1 ? Int(a[1]) ?? 10000 : 10000
+            var t: UInt64 = 42
+            func r() -> UInt64 { t = t &* 6364136223846793005 &+ 1442695040888963407; return t ^ (t >> 33) }
+            let liste: [Oge] = (0..<n).map { i in
+                let o = Oge(ad: "IMG_\(i).HEIC", tarih: Date(timeIntervalSince1970: 1_700_000_000 + Double(i) * 1800), boyut: Int64(2_000_000 + i),
+                            genislik: 4032, yukseklik: 3024, tur: .foto, sure: 0, kaynak: NSObject())
+                o.iz = r(); o.renk = UInt32(r() & 0xffffff); o.netlik = 100; o.incelendi = true
+                return o
+            }
+            let b = Date()
+            let g = YerAnalizi.kopyalar(liste)
+            print(String(format: "adet=%d grup=%d saniye=%.2f", n, g.count, Date().timeIntervalSince(b)))
+            return 0
         case "pildetay":
             // Yeni iOS: değerler IOPMPowerSource ve BatteryData'ya dağılmış, MaxCapacity yüzde
             let io: [String: Any] = ["CycleCount": 233, "MaxCapacity": 100, "Temperature": 3050, "AppleRawMaxCapacity": 3301,
