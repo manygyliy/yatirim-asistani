@@ -100,6 +100,13 @@ final class TestSurucusu {
             sonra(0.2)
         case "yedekle": ana.yedekleTiklandi()
         case "sifre": ana.sifreTiklandi()
+        case "secim":
+            // Yedeklenecekleri işaretle: secim:rehber,arama (hepsi, hicbiri de olur)
+            let istenen = Set(arg.split(separator: ",").map(String.init))
+            for (s, g) in ana.yedekPaneli.secimler { g.isaretle(arg == "hepsi" || istenen.contains(s.rawValue)) }
+            log("secim:\(ana.yedekPaneli.secili.map { $0.rawValue }.joined(separator: ","))")
+            sonra(0.6)
+        case "secerek": ana.secerekTiklandi()
         case "disaaktar": ana.aktarBaslat(AktarimTuru(rawValue: arg) ?? .rehber)
         case "tikla":
             // Gerçek fare tıklaması: örten bir katman varsa tıklama yutulur (yerTuruAyarla'yı doğrudan çağırmak bunu göstermez)
@@ -110,6 +117,9 @@ final class TestSurucusu {
                     self.log("tik:\(arg)=\(ana.yerTuru == t ? "acildi" : "ACILMADI") liste=\(ana.gosterilen.count) secili=\(ana.seciliOgeler.count)")
                     self.bekleYer()
                 }
+            } else if arg.hasPrefix("satir-"), let s = YedekSecimi(rawValue: String(arg.dropFirst(6))), let g = ana.yedekPaneli.secimler.first(where: { $0.0 == s })?.1 {
+                tikla(g)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.log("tik:satir secili=\(ana.yedekPaneli.secili.map { $0.rawValue }.joined(separator: ","))"); self.adimBitti() }
             } else if arg == "hepsi" {
                 tikla(ana.tumunuSecButon)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.log("tik:hepsi secili=\(ana.seciliOgeler.count)"); self.adimBitti() }
@@ -211,6 +221,14 @@ enum KomutSatiri {
             guard a.count >= 3 else { return 2 }
             do { try SahteYedek.yap(kok: URL(fileURLWithPath: a[1]), kimlik: a[2], sifre: a.count > 3 ? a[3] : nil); print("tamam"); return 0 }
             catch { print("HATA: \(error.localizedDescription)"); return 1 }
+        case "yedekliste":
+            // yedekliste <kok>: her yedek için kimlik|ad|ios|sifreli|tamam|tarih var mı
+            guard a.count >= 2 else { return 2 }
+            setenv("CEBIM_YEDEK_KLASOR", a[1], 1)
+            for y in (try? Yedekler.liste()) ?? [] {
+                print("\(y.kimlik)|\(y.cihazAdi)|\(y.iosSurumu ?? "-")|\(y.sifreli)|\(y.tamam)|\(y.tarih != nil)")
+            }
+            return 0
         case "aktar":
             // aktar <kok> <kimlik> <tur> <hedef> [sifre]
             guard a.count >= 5, let t = AktarimTuru(rawValue: a[3]) else { return 2 }
@@ -218,18 +236,7 @@ enum KomutSatiri {
             do {
                 guard let y = try Yedekler.liste().first(where: { $0.kimlik == a[2] }) else { print("HATA: yedek yok"); return 1 }
                 let o = try YedekOkuyucu(y, sifre: a.count > 5 ? a[5] : nil)
-                let hedef = URL(fileURLWithPath: a[4])
-                try FileManager.default.createDirectory(at: hedef, withIntermediateDirectories: true)
-                let r = Aktarici.rehberSozlugu((try? Aktarici.kisiler(o)) ?? [])
-                let m: String
-                switch t {
-                case .whatsapp: m = try Aktarici.whatsapp(o, hedef: hedef, ilerleme: { _ in })
-                case .mesajlar: m = try Aktarici.mesajlar(o, hedef: hedef, rehber: r, ilerleme: { _ in })
-                case .rehber: m = try Aktarici.rehber(o, hedef: hedef)
-                case .arama: m = try Aktarici.arama(o, hedef: hedef, rehber: r)
-                case .sesli: m = try Aktarici.sesli(o, hedef: hedef, ilerleme: { _ in })
-                }
-                print(m); return 0
+                print(try Aktarici.calistir(t, o, hedef: URL(fileURLWithPath: a[4]), ilerleme: { _ in })); return 0
             } catch { print("HATA: \(error.localizedDescription)"); return 1 }
         case "yerhiz":
             // Çok fotoğraflı telefonda gruplama süresi ve doğruluğu: yerhiz <adet>

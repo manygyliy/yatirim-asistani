@@ -12,11 +12,13 @@ final class YedekAraci {
     }
 
     private var surec: Process?
+    private(set) var durduruldu = false
     var calisiyor: Bool { surec?.isRunning == true }
 
     /// satir: aracın yazdığı her satır (şifre içermez; şifre yalnız argümanda)
     func calistir(_ arg: [String], satir: @escaping (String) -> Void, bitti: @escaping (Int32, [String]) -> Void) {
         guard let yol = Self.yol else { bitti(-1, ["Yedekleme aracı bu Mac'te bulunamadı."]); return }
+        durduruldu = false
         let p = Process()
         p.executableURL = URL(fileURLWithPath: yol)
         p.arguments = arg
@@ -40,7 +42,7 @@ final class YedekAraci {
         do { try p.run(); surec = p } catch { bitti(-1, [error.localizedDescription]) }
     }
 
-    func durdur() { surec?.interrupt(); DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.surec?.terminate() } }
+    func durdur() { guard calisiyor else { return }; durduruldu = true; surec?.interrupt(); DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.surec?.terminate() } }
 
     func yedekle(_ kimlik: String, satir: @escaping (String) -> Void, bitti: @escaping (Int32, [String]) -> Void) {
         calistir(["--backup", "--target", kimlik], satir: satir, bitti: bitti)
@@ -124,7 +126,7 @@ class SayfaPaneli: NSView {
     let yigin = NSStackView()
     private var grup: NSView { yigin }
 
-    init(_ b: String) {
+    init(_ b: String, genislik: CGFloat = 560) {
         super.init(frame: .zero)
         wantsLayer = true
         baslik.stringValue = b
@@ -139,7 +141,7 @@ class SayfaPaneli: NSView {
         yigin.setCustomSpacing(20, after: ust)
         addSubview(yigin); yigin.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
-            yigin.widthAnchor.constraint(equalToConstant: 560),
+            yigin.widthAnchor.constraint(equalToConstant: genislik),
             yigin.centerXAnchor.constraint(equalTo: centerXAnchor),
             yigin.centerYAnchor.constraint(equalTo: centerYAnchor, constant: 8),
             yigin.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: 36),
@@ -170,9 +172,84 @@ func tamDiskErisiminiAc() {
 
 // MARK: - Yedek sayfası
 
+/// Seçerek yedeklemede işaretlenebilenler
+enum YedekSecimi: String, CaseIterable {
+    case fotograflar, videolar, whatsapp, mesajlar, rehber, arama, sesli
+    /// Tam yedeğin içinden okunanlar; fotoğraf ve videolar doğrudan telefondan alınır
+    var aktarim: AktarimTuru? { AktarimTuru(rawValue: rawValue) }
+    var ad: String {
+        switch self {
+        case .fotograflar: return "Fotoğraflar"
+        case .videolar: return "Videolar"
+        case .whatsapp: return "WhatsApp"
+        default: return aktarim?.ad ?? rawValue
+        }
+    }
+    var simgeler: [String] {
+        switch self {
+        case .fotograflar: return ["photo"]
+        case .videolar: return ["video", "film"]
+        default: return aktarim?.simgeler ?? []
+        }
+    }
+}
+
+/// İşaret kutusu, simge, ad ve sağda kısa bilgi. Satırın her yerine tıklanabilir.
+final class SecimSatiri: NSView {
+    private let kutu = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+    private let simge = NSImageView()
+    private let ad = NSTextField(labelWithString: "")
+    private let bilgi = NSTextField(labelWithString: "")
+    var degisti: (() -> Void)?
+    var isaretli: Bool { kutu.state == .on }
+    var acik = true { didSet { kutu.isEnabled = acik; if !acik { kutu.state = .off }; renkler() } }
+
+    init(_ s: YedekSecimi) {
+        super.init(frame: .zero)
+        kutu.target = self; kutu.action = #selector(tik)
+        kutu.setAccessibilityLabel(s.ad)
+        simge.image = s.simgeler.lazy.compactMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }.first
+        simge.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 13, weight: .regular)
+        ad.stringValue = s.ad
+        ad.font = .systemFont(ofSize: 13, weight: .medium)
+        bilgi.font = .monospacedDigitSystemFont(ofSize: 11.5, weight: .regular)
+        bilgi.textColor = Renk.ucuncul
+        bilgi.alignment = .right
+        bilgi.lineBreakMode = .byTruncatingTail
+        for v in [kutu, simge, ad, bilgi] as [NSView] { addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
+        NSLayoutConstraint.activate([
+            heightAnchor.constraint(equalToConstant: 38),
+            kutu.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14), kutu.centerYAnchor.constraint(equalTo: centerYAnchor),
+            simge.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 42), simge.centerYAnchor.constraint(equalTo: centerYAnchor),
+            simge.widthAnchor.constraint(equalToConstant: 20),
+            ad.leadingAnchor.constraint(equalTo: simge.trailingAnchor, constant: 9), ad.centerYAnchor.constraint(equalTo: centerYAnchor),
+            bilgi.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14), bilgi.firstBaselineAnchor.constraint(equalTo: ad.firstBaselineAnchor),
+            bilgi.leadingAnchor.constraint(greaterThanOrEqualTo: ad.trailingAnchor, constant: 10),
+        ])
+        ad.setContentCompressionResistancePriority(.required, for: .horizontal)
+        bilgi.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        renkler()
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    func bilgiAyarla(_ s: String) { bilgi.stringValue = s; bilgi.toolTip = s }
+    func isaretle(_ b: Bool) { guard acik else { return }; kutu.state = b ? .on : .off; degisti?() }
+    private func renkler() {
+        simge.contentTintColor = acik ? Renk.vurgu : Renk.ucuncul
+        ad.textColor = acik ? .labelColor : Renk.ucuncul
+    }
+    @objc private func tik() { degisti?() }
+    // Yazı ve simgeye gelen tıklama da satırın
+    override func hitTest(_ p: NSPoint) -> NSView? { super.hitTest(p).map { $0.isDescendant(of: kutu) ? $0 : self } }
+    override func mouseDown(with e: NSEvent) {}
+    override func mouseUp(with e: NSEvent) { if bounds.contains(convert(e.locationInWindow, from: nil)) { isaretle(!isaretli) } }
+}
+
 final class YedekPaneli: SayfaPaneli {
     let erisim = UyariAlani(dugme: "Tam Disk Erişimi'ni aç")
-    let yedekleDugme = PanelDugmesi("Şimdi yedekle", birincil: true)
+    let secimler: [(YedekSecimi, SecimSatiri)] = YedekSecimi.allCases.map { ($0, SecimSatiri($0)) }
+    let secerekDugme = PanelDugmesi("Seçilenleri yedekle", birincil: true)
+    let yedekleDugme = PanelDugmesi("Tam yedek al", birincil: false)
     let sifreDugme = PanelDugmesi("Şifre koy", birincil: false)
     let durdurDugme = PanelDugmesi("Durdur", birincil: false)
     private let sonSatir = CubukSatir("Son yedek")
@@ -180,17 +257,25 @@ final class YedekPaneli: SayfaPaneli {
     private let ilerleme = NSProgressIndicator()
     private let ilerlemeYazi = NSTextField(labelWithString: "")
     private let ilerlemeAlani = NSView()
-    private let not = NSTextField(wrappingLabelWithString: "")
+    private let secNot = NSTextField(wrappingLabelWithString: "Masaüstü'nde bir klasöre kaydedilir. WhatsApp, Mesajlar, Rehber, Arama geçmişi ve Sesli notlar için önce tam yedek alınır; ilki uzun sürer.")
+    private let not = NSTextField(wrappingLabelWithString: "Telefonun tamamı, Mac'in kendi yedek klasörüne. Arama geçmişi, Sağlık ve kayıtlı parolalar yalnız şifreli yedekte olur. Şifreyi unutursan yedek açılamaz.")
+    private var mesgul = false
+    private var telefonVar = false, kimlikVar = false, aracVar = false
+    private(set) var sifreAcik: Bool?
+
+    var secili: [YedekSecimi] { secimler.filter { $0.1.isaretli }.map { $0.0 } }
 
     init() {
-        super.init("Yedek")
-        alt.stringValue = "Telefonun tamamı bu Mac'e, Finder'ın yedeği gibi"
+        super.init("Yedek", genislik: 688)
+        alt.stringValue = "Yalnız seçtiklerini ya da telefonun tamamını al"
         erisim.kutu.ayarla(Yorum(ton: .orta, baslik: "Cebim'in yedek klasörünü okuması için izin gerekiyor",
-                                 aciklama: "Sistem Ayarları › Gizlilik ve Güvenlik › Tam Disk Erişimi'nde Cebim'i aç. Yedek almak buna gerek duymaz; yedekleri listelemek ve dışa aktarmak için gerekir."))
+                                 aciklama: "Sistem Ayarları › Gizlilik ve Güvenlik › Tam Disk Erişimi'nde Cebim'i aç, sonra Cebim'i kapatıp yeniden aç. Fotoğraf ve videolar için gerekmez."))
         erisim.dugme.target = self; erisim.dugme.action = #selector(erisimTik)
         ilerleme.style = .bar; ilerleme.isIndeterminate = true
         ilerlemeYazi.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
         ilerlemeYazi.textColor = Renk.ikincil
+        ilerlemeYazi.lineBreakMode = .byTruncatingTail
+        ilerlemeYazi.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         for v in [ilerleme, ilerlemeYazi] as [NSView] { ilerlemeAlani.addSubview(v); v.translatesAutoresizingMaskIntoConstraints = false }
         NSLayoutConstraint.activate([
             ilerleme.leadingAnchor.constraint(equalTo: ilerlemeAlani.leadingAnchor), ilerleme.trailingAnchor.constraint(equalTo: ilerlemeAlani.trailingAnchor),
@@ -204,51 +289,85 @@ final class YedekPaneli: SayfaPaneli {
         durdurDugme.isHidden = true
         let dugmeler = NSStackView(views: [yedekleDugme, sifreDugme, durdurDugme])
         dugmeler.orientation = .horizontal; dugmeler.spacing = 10
-        not.font = .systemFont(ofSize: 11); not.textColor = Renk.ucuncul
-        not.stringValue = "Yedek, telefondaki dolu alan kadar yer kaplar. Şifreli yedekte arama geçmişi, Sağlık ve kayıtlı parolalar da bulunur. Şifreyi unutursan yedek açılamaz."
+        for n in [secNot, not] { n.font = .systemFont(ofSize: 11); n.textColor = Renk.ucuncul }
+        for (_, s) in secimler { s.degisti = { [weak self] in self?.dugmeGuncelle() } }
+
+        let sol = Self.sutun([bolumBasligi("NELER YEDEKLENSİN"), Kart(secimler.map { $0.1 }), secerekDugme, secNot], tam: [1, 3])
+        sol.setCustomSpacing(8, after: secerekDugme)
+        let sag = Self.sutun([bolumBasligi("TAM YEDEK"), Kart([sonSatir, sifreSatir]), ilerlemeAlani, dugmeler, not], tam: [1, 2, 4])
+        sag.setCustomSpacing(8, after: dugmeler)
+        let iki = NSStackView(views: [sol, sag])
+        iki.orientation = .horizontal; iki.alignment = .top; iki.spacing = 28
         ekle(erisim, sonrakiBosluk: 18)
-        ekle(bolumBasligi("TAM YEDEK"), tamGenislik: false)
-        ekle(Kart([sonSatir, sifreSatir]))
-        ekle(ilerlemeAlani)
-        ekle(dugmeler, tamGenislik: false, sonrakiBosluk: 8)
-        ekle(not)
+        ekle(iki)
     }
     required init?(coder: NSCoder) { fatalError() }
+
+    /// 330 genişlikte dikey sütun; tam: sütun genişliğini dolduran parçaların sırası
+    private static func sutun(_ v: [NSView], tam: [Int]) -> NSStackView {
+        let y = NSStackView(views: v)
+        y.orientation = .vertical; y.alignment = .leading; y.spacing = 14
+        y.translatesAutoresizingMaskIntoConstraints = false
+        y.widthAnchor.constraint(equalToConstant: 330).isActive = true
+        for i in tam { v[i].widthAnchor.constraint(equalTo: y.widthAnchor).isActive = true }
+        return y
+    }
 
     var erisimAc: (() -> Void)?
     @objc private func erisimTik() { tamDiskErisiminiAc(); erisimAc?() }
 
-    func goster(yedek: YedekBilgisi?, erisimVar: Bool, telefonVar: Bool, aracVar: Bool) {
+    /// sifreAcik: telefon bundan sonraki yedekleri şifreli mi alacak (nil: bilinmiyor). yarim: bitmiş yedek yok ama yarım kalmış var.
+    func goster(yedek: YedekBilgisi?, yarim: Bool, erisimVar: Bool, telefonVar t: Bool, kimlikVar k: Bool, aracVar a: Bool, sifreAcik sb: Bool?, ogeler: [Oge]) {
+        telefonVar = t; kimlikVar = k; aracVar = a; sifreAcik = sb
+        let sa = sb == true
         erisim.isHidden = erisimVar
         if let y = yedek {
             var p: [String] = []
             if let t = y.tarih { p.append(Html.tamFormat.string(from: t)) }
             if let b = y.boyut { p.append(Boyut.yaz(b)) }
-            sonSatir.ayarla(degerYazi(p.joined(separator: "  ·  ")), oran: nil, renk: Renk.su, gecikme: 0)
-            sifreSatir.ayarla(degerYazi(y.sifreli ? "Açık" : "Kapalı", renk: y.sifreli ? Renk.vurgu : .labelColor, ek: y.sifreli ? "  ·  şifreli yedek" : "  ·  şifresiz yedek"),
-                              oran: nil, renk: Renk.su, gecikme: 0)
-            sifreDugme.metinAyarla(y.sifreli ? "Şifreyi kaldır" : "Şifre koy")
+            sonSatir.ayarla(degerYazi(p.isEmpty ? "Var" : p.joined(separator: "  ·  ")), oran: nil, renk: Renk.su, gecikme: 0)
         } else {
-            sonSatir.ayarla(solukYazi(erisimVar ? "Bu telefonun yedeği yok" : "İzin verilince görünür"), oran: nil, renk: Renk.su, gecikme: 0)
-            sifreSatir.ayarla(solukYazi("Bilinmiyor"), oran: nil, renk: Renk.su, gecikme: 0)
-            sifreDugme.metinAyarla("Şifre koy")
+            sonSatir.ayarla(solukYazi(!erisimVar ? "İzin verilince görünür" : yarim ? "Yarım kalmış, yeniden al" : "Bu telefonun yedeği yok"), oran: nil, renk: Renk.su, gecikme: 0)
         }
-        sifreSatir.isHidden = false
-        let mesgul = !durdurDugme.isHidden
-        yedekleDugme.isEnabled = telefonVar && aracVar && !mesgul
-        sifreDugme.isEnabled = telefonVar && aracVar && !mesgul
-        if !aracVar { not.stringValue = "Bu Mac'te Apple'ın yedekleme aracı bulunamadı." }
+        sifreSatir.ayarla(sb == nil ? solukYazi("Bilinmiyor") : degerYazi(sa ? "Açık" : "Kapalı", renk: sa ? Renk.vurgu : .labelColor), oran: nil, renk: Renk.su, gecikme: 0)
+        sifreDugme.metinAyarla(sa ? "Şifreyi kaldır" : "Şifre koy")
+        for (s, g) in secimler {
+            switch s {
+            case .fotograflar, .videolar:
+                let l = ogeler.filter { $0.tur == (s == .fotograflar ? .foto : .video) }
+                g.bilgiAyarla(l.isEmpty ? "Telefonda yok" : "\(Bicim.sayi(l.count))  ·  \(Boyut.yaz(l.reduce(0) { $0 + $1.boyut }))")
+                g.acik = !l.isEmpty
+            case .arama:
+                g.bilgiAyarla(!a ? "Bu Mac'te alınamıyor" : sa ? "Excel" : "Önce yedeğe şifre koy")
+                g.acik = a && sa
+            default:
+                g.bilgiAyarla(!a ? "Bu Mac'te alınamıyor" : [.whatsapp: "Fotoğraflarıyla", .mesajlar: "Ekleriyle", .rehber: "Kartvizit", .sesli: "Ses dosyası"][s] ?? "")
+                g.acik = a
+            }
+        }
+        if !a { not.stringValue = "Bu Mac'te Apple'ın yedekleme aracı bulunamadı." }
+        dugmeGuncelle()
     }
 
-    func ilerlemeGoster(_ metin: String?, oran: Double? = nil) {
+    private func dugmeGuncelle() {
+        let n = secili.count
+        secerekDugme.metinAyarla(n > 0 ? "Seçilenleri yedekle (\(n))" : "Seçilenleri yedekle")
+        secerekDugme.isEnabled = telefonVar && n > 0 && !mesgul
+        yedekleDugme.isEnabled = telefonVar && kimlikVar && aracVar && !mesgul
+        sifreDugme.isEnabled = telefonVar && kimlikVar && aracVar && !mesgul
+        // Durdur gelince üçü birden sütuna sığmaz
+        sifreDugme.isHidden = !durdurDugme.isHidden
+    }
+
+    func ilerlemeGoster(_ metin: String?, oran: Double? = nil, durdurulur: Bool = true) {
         let acik = metin != nil
+        mesgul = acik
         ilerlemeAlani.isHidden = !acik
-        durdurDugme.isHidden = !acik
-        yedekleDugme.isEnabled = !acik
-        sifreDugme.isEnabled = !acik
+        durdurDugme.isHidden = !(acik && durdurulur)
         if let o = oran { ilerleme.isIndeterminate = false; ilerleme.doubleValue = o * 100 } else { ilerleme.isIndeterminate = true }
         if acik { ilerleme.startAnimation(nil) } else { ilerleme.stopAnimation(nil) }
         ilerlemeYazi.stringValue = metin ?? ""
+        dugmeGuncelle()
     }
 }
 
@@ -266,7 +385,7 @@ final class AktarPaneli: SayfaPaneli {
         erisim.kutu.ayarla(Yorum(ton: .orta, baslik: "Yedekleri okumak için izin gerekiyor",
                                  aciklama: "Sistem Ayarları › Gizlilik ve Güvenlik › Tam Disk Erişimi'nde Cebim'i aç, sonra Cebim'i kapatıp yeniden aç."))
         erisim.dugme.target = self; erisim.dugme.action = #selector(erisimTik)
-        yedekYok.ayarla(Yorum(ton: .bilinmiyor, baslik: "Önce bu telefonun yedeğini al", aciklama: "Aktarılanlar son yedekten okunur. Yedek sayfasından \"Şimdi yedekle\"ye bas."))
+        yedekYok.ayarla(Yorum(ton: .bilinmiyor, baslik: "Önce bu telefonun yedeğini al", aciklama: "Aktarılanlar son yedekten okunur. Yedek sayfasından \"Tam yedek al\"a bas."))
         var gorunumler: [NSView] = []
         for t in AktarimTuru.allCases {
             let d = PanelDugmesi("Aktar", birincil: false)

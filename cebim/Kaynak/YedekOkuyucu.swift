@@ -14,6 +14,8 @@ struct YedekBilgisi: Equatable {
     let iosSurumu: String?
     let sifreli: Bool
     var boyut: Int64?
+    /// Yarım kalmış (bitmeden kesilmiş) yedek değil
+    var tamam = true
 }
 
 enum YedekHata: LocalizedError {
@@ -51,14 +53,36 @@ enum Yedekler {
         guard let klasorler = try? fm.contentsOfDirectory(at: kok, includingPropertiesForKeys: nil, options: .skipsHiddenFiles) else { throw YedekHata.erisimYok }
         var sonuc: [YedekBilgisi] = []
         for k in klasorler {
-            guard let info = NSDictionary(contentsOf: k.appendingPathComponent("Info.plist")) as? [String: Any] else { continue }
-            let manifest = NSDictionary(contentsOf: k.appendingPathComponent("Manifest.plist")) as? [String: Any]
-            sonuc.append(YedekBilgisi(klasor: k, cihazAdi: info["Device Name"] as? String ?? info["Display Name"] as? String ?? "iPhone",
-                                      kimlik: info["Target Identifier"] as? String ?? info["Unique Identifier"] as? String ?? k.lastPathComponent,
-                                      tarih: info["Last Backup Date"] as? Date, iosSurumu: info["Product Version"] as? String,
-                                      sifreli: manifest?["IsEncrypted"] as? Bool ?? false, boyut: nil))
+            if let y = oku(k) { sonuc.append(y) }
         }
         return sonuc.sorted { ($0.tarih ?? .distantPast) > ($1.tarih ?? .distantPast) }
+    }
+
+    /// Tek yedek klasörü. Info.plist'i Finder yazar, Apple'ın yedekleme aracı yazmaz; o yüzden asıl bilgi Manifest.plist ve Status.plist'ten.
+    static func oku(_ k: URL) -> YedekBilgisi? {
+        func plist(_ ad: String) -> [String: Any]? { NSDictionary(contentsOf: k.appendingPathComponent(ad)) as? [String: Any] }
+        let info = plist("Info.plist"), manifest = plist("Manifest.plist"), durum = plist("Status.plist")
+        guard info != nil || manifest != nil || durum != nil else { return nil }
+        let telefon = manifest?["Lockdown"] as? [String: Any]
+        let asama = durum?["SnapshotState"] as? String
+        // Aynı klasöre sonradan yedek alınınca Info.plist eski kalabilir: tarihlerin en yenisi
+        let tarih = [info?["Last Backup Date"], manifest?["Date"], durum?["Date"]].compactMap { $0 as? Date }.max()
+        return YedekBilgisi(klasor: k,
+                            cihazAdi: telefon?["DeviceName"] as? String ?? info?["Device Name"] as? String ?? info?["Display Name"] as? String ?? "iPhone",
+                            kimlik: telefon?["UniqueDeviceID"] as? String ?? info?["Target Identifier"] as? String
+                                ?? info?["Unique Identifier"] as? String ?? k.lastPathComponent,
+                            tarih: tarih, iosSurumu: telefon?["ProductVersion"] as? String ?? info?["Product Version"] as? String,
+                            sifreli: manifest?["IsEncrypted"] as? Bool ?? false, boyut: nil,
+                            tamam: manifest != nil && (asama == nil || asama == "finished")
+                                && FileManager.default.fileExists(atPath: k.appendingPathComponent("Manifest.db").path))
+    }
+
+    /// Mac'in diskinde kullanılabilir yer
+    static func bosYer() -> Int64 {
+        if let t = ProcessInfo.processInfo.environment["CEBIM_TEST_BOS"], let n = Int64(t) { return n }
+        let v = try? FileManager.default.homeDirectoryForCurrentUser.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey])
+        if let n = v?.volumeAvailableCapacityForImportantUsage, n > 0 { return n }
+        return Int64(v?.volumeAvailableCapacity ?? 0)
     }
 
     static func boyut(_ u: URL) -> Int64 {

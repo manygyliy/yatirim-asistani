@@ -118,7 +118,7 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
     let bilgiKaynagi: TelefonBilgisiKaynagi
     private(set) var bolum: Bolum = .telefon
     private let fotoAlani = NSView()
-    private(set) var sonOzet: TelefonOzeti?
+    var sonOzet: TelefonOzeti?
 
     // Ekran fotoğrafı taraması
     private(set) var taraniyor = false
@@ -193,7 +193,7 @@ final class AnaPencere: NSObject, NSCollectionViewDataSource, NSCollectionViewDe
         kenar.secildi = { [weak self] b in self?.bolumAyarla(b) }
         panel.fotograflaraGit = { [weak self] in self?.bolumAyarla(.fotograflar) }
         panel.ekranaGit = { [weak self] in self?.bolumAyarla(.ekran) }
-        bilgiKaynagi.degisti = { [weak self] o in self?.bilgiGeldi = true; self?.panelGuncelle(ozet: o) }
+        bilgiKaynagi.degisti = { [weak self] o in self?.bilgiGeldi = true; self?.panelGuncelle(ozet: o); self?.yedekBilgisiGeldi() }
         panel.telefon.webDurum = { [weak self] d in self?.test?.log("sivi:\(d)") }
         pilPaneli.pil.webDurum = { [weak self] d in self?.test?.log("pil-sivi:\(d)") }
         yerTarayici.ilerledi = { [weak self] in self?.yerIlerledi() }
