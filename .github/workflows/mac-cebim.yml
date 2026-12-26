@@ -1,13 +1,13 @@
 name: Cebim (Mac uygulaması)
 on:
   push:
-    branches: [claude/project-thread-vnafoa, claude/cebim-secerek-yedek]
+    branches: [claude/project-thread-vnafoa]
     paths: ["cebim/Kaynak/**", "cebim/*.sh", "cebim/araclar/**", ".github/workflows/mac-cebim.yml"]
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: cebim-${{ github.ref_name }}
+  group: cebim
   cancel-in-progress: true
 jobs:
   derle:
@@ -38,7 +38,6 @@ jobs:
           git commit -m "Cebim: derlenmiş uygulama (${GITHUB_SHA::7})" || exit 0
           for i in 1 2 3; do git pull --rebase origin ${GITHUB_REF_NAME} && git push origin HEAD:${GITHUB_REF_NAME} && break; sleep 3; done
   sekme:
-    if: github.ref_name == 'claude/project-thread-vnafoa'
     runs-on: macos-15   # macos-26 sırası dolu kalıyor; en yeni Xcode seçilir
     timeout-minutes: 25
     steps:
