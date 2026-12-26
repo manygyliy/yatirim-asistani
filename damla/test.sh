@@ -31,8 +31,8 @@ ls -la ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i damla || true
 pkill -x Damla || true
 
 # Pil sağlığı hesabı, örnek değerlerle
-xcrun swiftc -swift-version 5 Kaynak/PilSagligi.swift Kaynak/Supurge.swift testler/main.swift -o build/piltest && build/piltest
-kontrol "pil ve Rahatlat hesapları" "build/piltest >/dev/null"
+xcrun swiftc -swift-version 5 Kaynak/PilSagligi.swift Kaynak/Supurge.swift Kaynak/KaldirBul.swift testler/main.swift -o build/piltest && build/piltest
+kontrol "pil, Rahatlat ve Kaldır hesapları" "build/piltest >/dev/null"
 
 # Bu makinede pil yok: örnek pil değerleriyle derlenmiş bir kopya Durum ekranında açılır, görüntüsü alınır.
 ORNEK="$PWD/build/ornek/Damla.app"
@@ -90,4 +90,51 @@ for tema in wine night emerald; do
 done
 defaults delete app.damla.menubar ornekYavas 2>/dev/null || true
 defaults delete app.damla.menubar tema 2>/dev/null || true
+# Kaldır ekranı: sahte uygulama ve kalıntılarla liste, ayrıntı, ayarlar
+ORN="$HOME/Applications/Ornek Uygulama.app"
+ornek_uygulama() {  # $1 yol, $2 paket kimliği
+  mkdir -p "$1/Contents/MacOS"
+  /usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string $2" -c "Add :CFBundleName string Ornek" -c "Add :CFBundleShortVersionString string 2.4" "$1/Contents/Info.plist" >/dev/null
+  mkdir -p "$HOME/Library/Caches/$2" "$HOME/Library/Containers/$2" "$HOME/Library/Saved Application State/$2.savedState"
+  head -c 3000000 /dev/zero > "$HOME/Library/Caches/$2/veri.bin"
+  head -c 40000 /dev/zero > "$HOME/Library/Containers/$2/veri.bin"
+  defaults write "$2" deneme -bool true
+}
+ornek_uygulama "$ORN" com.ornek.uygulama
+mkdir -p "$HOME/Library/Application Support/Ornek Uygulama"; head -c 800000 /dev/zero > "$HOME/Library/Application Support/Ornek Uygulama/db"
+defaults write app.damla.menubar ornekSekme uninstall
+open "$ORNEK"; sleep 6
+osascript -e 'tell application "System Events" to key code 2 using {control down, option down}' 2>&1 || true
+sleep 4; screencapture -x build/ekran/kaldir-liste.png || true
+kontrol "Kaldır listesi çökmüyor" "calisiyor"
+pkill -x Damla || true; sleep 1
+defaults write app.damla.menubar ornekKaldir "$ORN"
+for tema in pearl wine; do
+  defaults write app.damla.menubar tema "$tema"
+  open "$ORNEK"; sleep 6
+  osascript -e 'tell application "System Events" to key code 2 using {control down, option down}' 2>&1 || true
+  sleep 4; screencapture -x "build/ekran/kaldir-ayrinti-$tema.png" || true
+  kontrol "Kaldır ayrıntısı çökmüyor ($tema)" "calisiyor"
+  pkill -x Damla || true; sleep 1
+done
+defaults delete app.damla.menubar ornekKaldir 2>/dev/null || true
+defaults delete app.damla.menubar tema 2>/dev/null || true
+defaults write app.damla.menubar ornekAyar -bool true
+open "$ORNEK"; sleep 6
+osascript -e 'tell application "System Events" to key code 2 using {control down, option down}' 2>&1 || true
+sleep 4; screencapture -x build/ekran/kaldir-ayar.png || true
+pkill -x Damla || true; sleep 1
+defaults delete app.damla.menubar ornekAyar 2>/dev/null || true
+# Akıllı silme: uygulama Çöp'e atılınca kalanlarını sorar (bildirim izni yoksa panel açılır)
+ORN2="$HOME/Applications/Ikinci Ornek.app"
+ornek_uygulama "$ORN2" com.ornek.ikinci
+defaults write app.damla.menubar akilliSilme -bool true
+defaults write app.damla.menubar ornekSekme home
+open "$ORNEK"; sleep 8
+mkdir -p "$HOME/.Trash"; mv "$ORN2" "$HOME/.Trash/" 2>/dev/null || osascript -e "tell application \"Finder\" to delete POSIX file \"$ORN2\"" 2>&1 || true
+sleep 8; screencapture -x build/ekran/kaldir-akilli.png || true
+kontrol "akıllı silme çökmüyor" "calisiyor"
+pkill -x Damla || true
+defaults delete app.damla.menubar akilliSilme 2>/dev/null || true
+defaults delete app.damla.menubar ornekSekme 2>/dev/null || true
 exit $HATA

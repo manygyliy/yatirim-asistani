@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSDr
     private let colors = ColorStore()
     private let music = MusicStore()
     private let shelf = ShelfStore()
+    private let uninstall = UninstallStore()
     private var seconds = 0
     private let banners = Banners()
     private var statusItem: NSStatusItem!
@@ -48,6 +49,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSDr
         registerHotKeys()
         model.start()
         LoginItem.shared.prepare()
+        uninstall.onOffer = { [weak self] name, bytes in self?.offerLeftovers(name, bytes) }
+        banners.onTap = { [weak self] tab in self?.show(tab) }
+        uninstall.start()
     }
 
     func applicationWillTerminate(_ notification: Notification) { model.stopAwake() }
@@ -66,7 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSDr
         panel.animationBehavior = .none
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.onCancel = { [weak self] in self?.closePanel() }
-        let hosting = NSHostingView(rootView: RootView(model: model, stores: Stores(colors: colors, music: music, shelf: shelf), actions: PanelActions(
+        let hosting = NSHostingView(rootView: RootView(model: model, stores: Stores(colors: colors, music: music, shelf: shelf, uninstall: uninstall), actions: PanelActions(
             close: { [weak self] in self?.closePanel() },
             pickColor: { [weak self] slot in self?.pickColor(slot, copies: false) },
             grabText: { [weak self] in self?.grabText() },
@@ -175,6 +179,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSDr
         }
     }
 
+    // MARK: Akıllı silme
+
+    /// Çöp'e atılan uygulamanın kalanları bulundu: bildirim gösterir, izin yoksa paneli açar.
+    private func offerLeftovers(_ name: String, _ bytes: UInt64) {
+        banners.askPermission()
+        banners.show(title: "\(name) Çöp'e atıldı", body: "Kalan dosyaları: \(memoryText(bytes)). Bakmak için dokun.", tab: .uninstall) { [weak self] in
+            self?.show(.uninstall)
+        }
+    }
+
     // MARK: Zamanlayıcı
 
     private func everySecond() {
@@ -267,10 +281,14 @@ final class Banners: NSObject, UNUserNotificationCenterDelegate {
 
     func askPermission() { center.requestAuthorization(options: [.alert]) { _, _ in } }
 
-    func show(title: String, body: String, otherwise: @escaping () -> Void) {
+    /// Bildirime dokunulunca açılacak sekme.
+    var onTap: ((DamlaTab) -> Void)?
+
+    func show(title: String, body: String, tab: DamlaTab? = nil, otherwise: @escaping () -> Void) {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
+        if let tab { content.userInfo = ["sekme": tab.rawValue] }
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
         center.add(request) { [center] _ in
             center.getNotificationSettings { settings in
@@ -282,6 +300,13 @@ final class Banners: NSObject, UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         completionHandler([.banner])
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        let raw = response.notification.request.content.userInfo["sekme"] as? String
+        if let tab = raw.flatMap(DamlaTab.init(rawValue:)) { DispatchQueue.main.async { self.onTap?(tab) } }
+        completionHandler()
     }
 }
 

@@ -150,6 +150,11 @@ struct PanelView: View {
         .dropDestination(for: URL.self) { urls, _ in
             let files = urls.filter(\.isFileURL)
             guard !files.isEmpty else { return false }
+            // Kaldır ekranındayken bırakılan uygulama kaldırma için açılır.
+            if model.tab == .uninstall, let first = files.first {
+                stores.uninstall.open(first)
+                return true
+            }
             stores.shelf.add(files)
             model.tab = .shelf
             return true
@@ -275,6 +280,7 @@ struct PanelView: View {
         case .timer: TimerControls(countdown: countdown)
         case .color: ColorTab(colors: stores.colors, pick: actions.pickColor)
         case .clips: clipList
+        case .uninstall: UninstallTab(store: stores.uninstall)
         }
     }
 

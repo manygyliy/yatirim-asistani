@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 enum DamlaTab: String, CaseIterable {
-    case home, memory, music, shelf, clips, color, timer, awake, cpu, disk, status
+    case home, memory, music, shelf, clips, color, timer, awake, cpu, disk, status, uninstall
 
     /// Ana ekranda seçilebilenler. Belleğin orada kendi kartı var.
     static let features = allCases.filter { $0 != .home && $0 != .memory }
@@ -41,6 +41,7 @@ enum DamlaTab: String, CaseIterable {
         case .cpu: return ("İşlemci", "waveform.path.ecg")
         case .disk: return ("Disk", "internaldrive")
         case .status: return ("Durum", "bolt")
+        case .uninstall: return ("Kaldır", "trash")
         }
     }
 

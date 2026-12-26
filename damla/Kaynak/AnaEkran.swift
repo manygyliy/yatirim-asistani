@@ -5,6 +5,7 @@ struct Stores {
     let colors: ColorStore
     let music: MusicStore
     let shelf: ShelfStore
+    let uninstall: UninstallStore
 }
 
 struct HomeTab: View {
@@ -13,6 +14,7 @@ struct HomeTab: View {
     @ObservedObject var colors: ColorStore
     @ObservedObject var music: MusicStore
     @ObservedObject var shelf: ShelfStore
+    @ObservedObject var uninstall: UninstallStore
 
     private var editing: Bool {
         get { model.editingHome }
@@ -28,6 +30,7 @@ struct HomeTab: View {
         self.colors = stores.colors
         self.music = stores.music
         self.shelf = stores.shelf
+        self.uninstall = stores.uninstall
     }
 
     var body: some View {
@@ -174,6 +177,7 @@ struct HomeTab: View {
         case .clips: return model.clips.isEmpty ? "Boş" : "\(model.clips.count) metin"
         case .music: return music.track?.title ?? "Çalmıyor"
         case .shelf: return shelf.files.isEmpty ? "Boş" : "\(shelf.files.count) dosya"
+        case .uninstall: return uninstall.appCount > 0 ? "\(uninstall.appCount) uygulama" : "Sürükle bırak"
         }
     }
 }
