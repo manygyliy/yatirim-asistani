@@ -11,10 +11,13 @@ concurrency:
   cancel-in-progress: true
 jobs:
   derle:
-    runs-on: macos-26
+    runs-on: macos-15   # macos-26 sırası dolu kalıyor; en yeni Xcode seçilir
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - name: En yeni Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X"; xcodebuild -version
       - name: Derle
         run: cebim/yap.sh
       - name: Araştır
@@ -34,3 +37,15 @@ jobs:
           git add -A cebim/dagitim
           git commit -m "Cebim: derlenmiş uygulama (${GITHUB_SHA::7})" || exit 0
           for i in 1 2 3; do git pull --rebase origin ${GITHUB_REF_NAME} && git push origin HEAD:${GITHUB_REF_NAME} && break; sleep 3; done
+  sekme:
+    runs-on: macos-15   # macos-26 sırası dolu kalıyor; en yeni Xcode seçilir
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: En yeni Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X"; xcodebuild -version
+      - name: Derle
+        run: cebim/yap.sh
+      - name: Yer Aç sekme testi
+        run: cebim/test.sh sekme

@@ -60,6 +60,39 @@ bekle() { for i in $(seq 1 ${2:-150}); do grep -q -- "$1" "$LOG" 2>/dev/null && 
 cek() { screencapture -x "$EKRAN/$1.png" || echo "  ekran görüntüsü alınamadı: $1"; }
 bitir() { for i in $(seq 1 50); do kill -0 $PID 2>/dev/null || return 0; sleep 0.1; done; kill $PID 2>/dev/null; echo "  (kendisi kapanmadı)"; return 1; }
 
+# "test.sh sekme" yalnız bu bölümü çalıştırır (CI'da diğer testlerle yan yana)
+if [ "${1:-}" = sekme ]; then
+echo "--- Yer aç: silmeden sonra diğer sekmeler (gerçek fare tıklamasıyla)"
+echo "  $("$BIN" --test yerhiz 5000)  $("$BIN" --test yerhiz 20000)"
+# Her sekmeyle başlayıp hepsini boşalt: seç, sil, sıradaki sekmeye tıkla. Kopya ve benzerde seçim hazır gelir.
+sekme() { case $1 in video|bulanik) echo "tikla:$1;tikla:hepsi;tikla:sil";; *) echo "tikla:$1;tikla:sil";; esac; }
+yersira() { # ad, sıra...
+  local ad=$1 A="bolum:yer;bekle:0.5" t; shift
+  for t in "$@"; do A="$A;$(sekme $t)"; done
+  for t in "$@"; do A="$A;tikla:$t"; done
+  YT=$(mktemp -d)/tel; cp -Rp "$ORN" "$YT"
+  baslat CEBIM_DEMO="$YT" CEBIM_TEST="$A;cik"
+  bekle "adim:cik" 1500
+  kontrol "$ad ile başlayan sıra kapandı" "bitir"
+  grep -E 'tik:|silindi|soru:' "$LOG" | sed 's/^/    /'
+  kontrol "$ad ile başlayınca: 4 sekme de silmeden sonra açılıyor" "[ \$(grep -c 'tik:.*=acildi' '$LOG') = 8 ] && ! grep -q ACILMADI '$LOG'"
+  kontrol "$ad ile başlayınca: her sekmede seçip silinebiliyor" "[ \$(grep -c 'silindi:[1-9]' '$LOG') = 4 ] && [ \$(tail -r '$LOG' | grep 'tik:.*=acildi' | head -4 | grep -c 'liste=0') = 4 ]"
+}
+yersira kopya kopya bulanik benzer video
+yersira video video kopya benzer bulanik
+yersira benzer benzer bulanik video kopya
+yersira bulanik bulanik video kopya benzer
+
+# Vazgeçince ve telefon bir kısmını silmeyince
+YT=$(mktemp -d)/tel; cp -Rp "$ORN" "$YT"
+baslat CEBIM_DEMO="$YT" CEBIM_DEMO_SILINEMEZ=IMG_1023.JPG CEBIM_TEST="bolum:yer;bekle:0.5;tikla:kopya;tikla:sil-vazgec;tikla:bulanik;tikla:hepsi;tikla:sil;tikla:benzer;tikla:sil;tikla:video;tikla:bulanik;cik"
+bekle "adim:cik" 1500
+kontrol "vazgeçme ve kısmi silme sırası kapandı" "bitir"
+grep -E 'tik:|silindi|soru:|vazgec|bilgi:' "$LOG" | sed 's/^/    /'
+kontrol "vazgeçince ve bir kısmı silinemeyince de sekmeler açılıyor" "grep -q vazgecildi '$LOG' && [ \$(grep -c 'tik:.*=acildi' '$LOG') = 5 ] && ! grep -q ACILMADI '$LOG' && [ \$(grep -c 'silindi:1$' '$LOG') = 2 ] && [ -e '$YT/IMG_1023.JPG' ] && tail -r '$LOG' | grep -m1 'tik:bulanik' | grep -q 'liste=1'"
+exit $HATA
+fi
+
 echo "--- Telefon bilgisi"
 kontrol "MobileDevice altyapısı açılıyor" "[ \"\$('$BIN' --test md)\" = var ]"
 P=$("$BIN" --test pil); echo "  $P"
@@ -146,7 +179,7 @@ bekle "adim-bitti:yer:kopya" && cek "yer-kopyalar"
 bekle "adim-bitti:yer:benzer" && cek "yer-benzerler"
 bekle "adim-bitti:yer:bulanik" && cek "yer-bulanik"
 bekle "soru:" 200 && sleep 0.6 && cek "yer-sil-onay"
-bekle "bilgi:" 200 && sleep 0.4
+bekle "adim-bitti:sil" 200 && sleep 0.4 && cek "yer-bosaldi"
 kontrol "yer aç açıldı ve kapandı" "bitir"
 grep -E 'yer-|silindi|soru:' "$LOG" | sed 's/^/    /'
 kontrol "kopya: IMG_1001 ile JPG kopyası tek grup" "grep -Eq 'kopya=(IMG_1001.HEIC\+IMG_1020.JPG|IMG_1020.JPG\+IMG_1001.HEIC) benzer=' '$LOG'"
@@ -155,35 +188,6 @@ kontrol "bulanık: bulanık kare var, net kareler yok" "grep 'yer-bitti:' '$LOG'
 kontrol "videolar büyükten küçüğe" "grep -q 'video=IMG_1025.MOV,IMG_1016.MOV' '$LOG'"
 kontrol "kopyalarda fazla olan seçili, saklanacak seçili değil" "grep -q 'yer-secili:1' '$LOG'"
 kontrol "silmeden önce bir kez soruyor, yalnız fazla kopya silindi" "grep -q 'soru:1 öğe telefondan silinsin mi' '$LOG' && grep -q 'silindi:1' '$LOG' && { [ -e '$YTEL/IMG_1001.HEIC' ] || [ -e '$YTEL/IMG_1020.JPG' ]; } && ! { [ -e '$YTEL/IMG_1001.HEIC' ] && [ -e '$YTEL/IMG_1020.JPG' ]; }"
-
-echo "--- Yer aç: silmeden sonra diğer sekmeler (gerçek fare tıklamasıyla)"
-echo "  $("$BIN" --test yerhiz 5000)  $("$BIN" --test yerhiz 20000)"
-# Her sekmeyle başlayıp hepsini boşalt: seç, sil, sıradaki sekmeye tıkla. Kopya ve benzerde seçim hazır gelir.
-sekme() { case $1 in video|bulanik) echo "tikla:$1;tikla:hepsi;tikla:sil";; *) echo "tikla:$1;tikla:sil";; esac; }
-yersira() { # ad, sıra...
-  local ad=$1 A="bolum:yer;bekle:0.5" t; shift
-  for t in "$@"; do A="$A;$(sekme $t)"; done
-  for t in "$@"; do A="$A;tikla:$t"; done
-  YT=$(mktemp -d)/tel; cp -Rp "$ORN" "$YT"
-  baslat CEBIM_DEMO="$YT" CEBIM_TEST="$A;cik"
-  bekle "adim:cik" 1500; [ "$ad" = kopya ] && cek "yer-bosaldi"
-  kontrol "$ad ile başlayan sıra kapandı" "bitir"
-  grep -E 'tik:|silindi|soru:' "$LOG" | sed 's/^/    /'
-  kontrol "$ad ile başlayınca: 4 sekme de silmeden sonra açılıyor" "[ \$(grep -c 'tik:.*=acildi' '$LOG') = 8 ] && ! grep -q ACILMADI '$LOG'"
-  kontrol "$ad ile başlayınca: her sekmede seçip silinebiliyor" "[ \$(grep -c 'silindi:[1-9]' '$LOG') = 4 ] && [ \$(tail -r '$LOG' | grep 'tik:.*=acildi' | head -4 | grep -c 'liste=0') = 4 ]"
-}
-yersira kopya kopya bulanik benzer video
-yersira video video kopya benzer bulanik
-yersira benzer benzer bulanik video kopya
-yersira bulanik bulanik video kopya benzer
-
-# Vazgeçince ve telefon bir kısmını silmeyince
-YT=$(mktemp -d)/tel; cp -Rp "$ORN" "$YT"
-baslat CEBIM_DEMO="$YT" CEBIM_DEMO_SILINEMEZ=IMG_1023.JPG CEBIM_TEST="bolum:yer;bekle:0.5;tikla:kopya;tikla:sil-vazgec;tikla:bulanik;tikla:hepsi;tikla:sil;tikla:benzer;tikla:sil;tikla:video;tikla:bulanik;cik"
-bekle "adim:cik" 1500
-kontrol "vazgeçme ve kısmi silme sırası kapandı" "bitir"
-grep -E 'tik:|silindi|soru:|vazgec|bilgi:' "$LOG" | sed 's/^/    /'
-kontrol "vazgeçince ve bir kısmı silinemeyince de sekmeler açılıyor" "grep -q vazgecildi '$LOG' && [ \$(grep -c 'tik:.*=acildi' '$LOG') = 5 ] && ! grep -q ACILMADI '$LOG' && [ \$(grep -c 'silindi:1$' '$LOG') = 2 ] && [ -e '$YT/IMG_1023.JPG' ] && tail -r '$LOG' | grep -m1 'tik:bulanik' | grep -q 'liste=1'"
 
 echo "--- Yedek ve Dışa Aktar sayfaları (sahte yedekleme aracıyla)"
 YK2=$(mktemp -d)/Backup; mkdir -p "$YK2"; IZ=$(mktemp); AK2=$(mktemp -d)
