@@ -17,12 +17,18 @@ for (i, zemin) in [NSColor(white: 0.93, alpha: 1), NSColor(white: 0.12, alpha: 1
 }
 NSGraphicsContext.restoreGraphicsState()
 try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: a[2]))
-// Köşe şeffaflığı: 1024'lük ikon görüntüsünün köşe pikseli
-let tek = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1024, pixelsHigh: 1024, bitsPerSample: 8, samplesPerPixel: 4,
-                           hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-NSGraphicsContext.saveGraphicsState()
-NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: tek)
-ikon.draw(in: NSRect(x: 0, y: 0, width: 1024, height: 1024))
-NSGraphicsContext.restoreGraphicsState()
-let k = tek.colorAt(x: 12, y: 12)!.alphaComponent, o = tek.colorAt(x: 512, y: 512)!.alphaComponent
-print("kose-seffaf=\(k < 0.05 && o > 0.95 ? "evet" : "hayir") kose=\(k) orta=\(o)")
+// Köşe şeffaflığı: .icns içindeki en büyük görselin köşe ve orta pikseli (CoreGraphics ile, bilinen bayt düzeni)
+let icns = URL(fileURLWithPath: a[1] + "/Contents/Resources/AppIcon.icns")
+let kaynak = CGImageSourceCreateWithURL(icns as CFURL, nil)!
+var enIyi: CGImage? = nil
+for i in 0..<CGImageSourceGetCount(kaynak) {
+    if let g = CGImageSourceCreateImageAtIndex(kaynak, i, nil), g.width > (enIyi?.width ?? 0) { enIyi = g }
+}
+let g = enIyi!, N = g.width
+var bayt = [UInt8](repeating: 0, count: N * N * 4)
+let ctx = CGContext(data: &bayt, width: N, height: N, bitsPerComponent: 8, bytesPerRow: N * 4,
+                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+ctx.draw(g, in: CGRect(x: 0, y: 0, width: N, height: N))
+let alfa = { (x: Int, y: Int) in bayt[(y * N + x) * 4 + 3] }
+let k = alfa(N / 85, N / 85), o = alfa(N / 2, N / 2)
+print("kose-seffaf=\(k < 13 && o > 242 ? "evet" : "hayir") boy=\(N) kose=\(k) orta=\(o)")
