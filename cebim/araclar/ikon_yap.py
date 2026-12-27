@@ -1,3 +1,4 @@
+# ESKİ (27 Ara 2026 öncesi turkuaz logo). Güncel ikon: ikon_maske.py + ikon-kaynak/kot-cep-1024.png
 # Cebim logosu ve ikonu: turkuaz zeminde, içinde zıt yönlü iki ok boşluğu olan beyaz kalkan (Feridun'un logosu, vektör çizim).
 #   python3 ikon_yap.py yuvarlak.png        -> eski macOS: kenar boşluklu, yuvarlak köşeli, gölgeli
 #   python3 ikon_yap.py tam.png --tam       -> macOS 26 (Icon Composer): kenara kadar dolu kare

@@ -13,6 +13,9 @@ echo "--- Paket"
 lipo -archs "$BIN"
 kontrol "iki mimari (Intel + Apple Silicon)" "lipo -archs '$BIN' | grep -q x86_64 && lipo -archs '$BIN' | grep -q arm64"
 kontrol "imza geçerli" "codesign --verify --strict '$APP'"
+swift araclar/ikon_bak.swift "$APP" "$EKRAN/ikon.png" | tee "$EKRAN/ikon.txt"
+kontrol "ikonun köşeleri şeffaf, ortası dolu" "grep -q kose-seffaf=evet '$EKRAN/ikon.txt'"
+kontrol "eski macOS ikonu (.icns) var" "[ -s '$APP/Contents/Resources/AppIcon.icns' ]"
 
 ORN=$(mktemp -d)/telefon
 swift araclar/ornek_yap.swift "$ORN" || { echo "KALDI: örnek dosyalar üretilemedi"; HATA=1; }
